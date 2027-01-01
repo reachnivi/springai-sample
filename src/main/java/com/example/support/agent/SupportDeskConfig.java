@@ -1,5 +1,7 @@
 package com.example.support.agent;
 
+import java.util.List;
+
 import com.example.support.ticket.SupportReply;
 import com.example.support.ticket.Ticket;
 import com.example.support.ticket.Triage;
@@ -10,11 +12,16 @@ import com.example.support.trace.ConsoleTrace;
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.graph.GraphAgent;
 import org.springframework.ai.agent.graph.builtins.AgentNodes;
+import org.springframework.ai.agent.serialization.SerializableStorage.Key;
+import org.springframework.ai.agent.session.SessionFeature;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.graph.Graph;
 import org.springframework.ai.graph.Node;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import static org.springframework.ai.agent.ExecutionContextPropagation.FORKED;
 import static org.springframework.ai.agent.ExecutionContextPropagation.ISOLATED;
 
 /**
@@ -24,23 +31,41 @@ import static org.springframework.ai.agent.ExecutionContextPropagation.ISOLATED;
 @Configuration
 public class SupportDeskConfig {
 
+	private static final Key<Ticket> TICKET = Key.of("ticket", Ticket.class);
+
 	@Bean
 	public Agent<Ticket, SupportReply> supportDesk(Agent<Ticket, Triage> triageAgent, Agent<String, String> ordersAgent,
 			Agent<TriagedTicket, String> refundsAgent, Agent<String, String> technicalAgent,
-			Agent<String, String> generalAgent, Agent<String, String> supervisorAgent, ConsoleTrace trace) {
+			Agent<String, String> generalAgent, Agent<String, String> supervisorAgent, SessionFeature memory,
+			ConsoleTrace trace) {
 
 		// A node with an action of its own, because it keeps the ticket next to the triage
 		Node<Ticket, TriagedTicket> triage = AgentNodes.builder("triage")
 			.inputType(Ticket.class)
 			.outputType(TriagedTicket.class)
-			.action((ticket, context) -> new TriagedTicket(ticket,
-					triageAgent.nestedResult(ticket, context, "triage", ISOLATED).output()))
+			.action((ticket, context) -> {
+				context.getStorage().set(TICKET, ticket);
+				return new TriagedTicket(ticket, triageAgent.nestedResult(ticket, context, "triage", FORKED).output());
+			})
 			.build();
-		Node<String, String> orders = AgentNodes.subAgent("orders", ordersAgent, ISOLATED);
+		Node<String, String> orders = AgentNodes.subAgent("orders", ordersAgent, FORKED);
 		Node<TriagedTicket, String> refunds = AgentNodes.subAgent("refunds", refundsAgent, ISOLATED);
-		Node<String, String> technical = AgentNodes.subAgent("technical", technicalAgent, ISOLATED);
-		Node<String, String> general = AgentNodes.subAgent("general", generalAgent, ISOLATED);
-		Node<String, String> supervisor = AgentNodes.subAgent("supervisor", supervisorAgent, ISOLATED);
+		Node<String, String> technical = AgentNodes.subAgent("technical", technicalAgent, FORKED);
+		Node<String, String> general = AgentNodes.subAgent("general", generalAgent, FORKED);
+		Node<String, String> supervisor = AgentNodes.subAgent("supervisor", supervisorAgent, FORKED);
+
+		// The only node that writes to the shared conversation, and only what was really said:
+		// no triage JSON, no tool results, no prompts of ours
+		Node<SupportReply, SupportReply> remember = AgentNodes.builder("remember")
+			.inputType(SupportReply.class)
+			.outputType(SupportReply.class)
+			.action((reply, context) -> {
+				context.getConversation()
+					.appendMessages(context, List.of(new UserMessage(context.getStorage().get(TICKET).message()),
+							new AssistantMessage(reply.message())));
+				return reply;
+			})
+			.build();
 
 		Graph<Ticket, SupportReply> graph = Graph.builder()
 			.inputType(Ticket.class)
@@ -52,14 +77,15 @@ public class SupportDeskConfig {
 				.edge(triage, technical, ticket -> ticket.is(Category.TECHNICAL), TriagedTicket::toPrompt)
 				.edge(triage, supervisor, ticket -> ticket.is(Category.MIXED), TriagedTicket::toPrompt)
 				.transformingEdge(triage, general, TriagedTicket::toPrompt)
-				.transformingEdge(orders, g.end, text -> new SupportReply("orders", text))
-				.transformingEdge(refunds, g.end, text -> new SupportReply("refunds", text))
-				.transformingEdge(technical, g.end, text -> new SupportReply("technical", text))
-				.transformingEdge(supervisor, g.end, text -> new SupportReply("supervisor", text))
-				.transformingEdge(general, g.end, text -> new SupportReply("general", text)));
+				.transformingEdge(orders, remember, text -> new SupportReply("orders", text))
+				.transformingEdge(refunds, remember, text -> new SupportReply("refunds", text))
+				.transformingEdge(technical, remember, text -> new SupportReply("technical", text))
+				.transformingEdge(supervisor, remember, text -> new SupportReply("supervisor", text))
+				.transformingEdge(general, remember, text -> new SupportReply("general", text))
+				.edge(remember, g.end));
 
 		// The listener sees the events of the whole run, nested agents included
-		return GraphAgent.builder(graph).name("support-desk").listener(trace).build();
+		return GraphAgent.builder(graph).name("support-desk").enable(memory).listener(trace).build();
 	}
 
 }

@@ -5,7 +5,7 @@ A customer-support desk for a fictional shop, built with
 about 20 lines of agent code and grows, one branch at a time, into a multi-agent system with memory,
 human approval, crash recovery and a remote agent.
 
-> **You are on step 07.** Read [docs/07-supervisor.md](docs/07-supervisor.md) for this step.
+> **You are on step 08.** Read [docs/08-memory.md](docs/08-memory.md) for this step.
 
 ## The path
 

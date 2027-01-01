@@ -9,6 +9,11 @@ spring:
         model: ${ANTHROPIC_MODEL:claude-opus-5-6}
         max-tokens: 16000
 
+support:
+  memory:
+    max-turns: 20    # summarize once a conversation is longer than this
+    keep-turns: 5    # the latest turns, kept word for word
+
 logging:
   level:
     root: warn

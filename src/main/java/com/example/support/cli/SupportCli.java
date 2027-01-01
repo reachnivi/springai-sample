@@ -1,6 +1,7 @@
 package com.example.support.cli;
 
 import java.util.Scanner;
+import java.util.UUID;
 
 import com.example.support.ticket.SupportReply;
 import com.example.support.ticket.Ticket;
@@ -8,6 +9,7 @@ import com.example.support.ticket.Ticket;
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.AgentRunResult;
 import org.springframework.ai.agent.RunException;
+import org.springframework.ai.agent.RunIdentification;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -26,6 +28,8 @@ class SupportCli implements ApplicationRunner {
 
 	private final Agent<Ticket, SupportReply> supportDesk;
 
+	private String sessionId = UUID.randomUUID().toString();
+
 	SupportCli(Agent<Ticket, SupportReply> supportDesk) {
 		this.supportDesk = supportDesk;
 	}
@@ -36,7 +40,7 @@ class SupportCli implements ApplicationRunner {
 			ask(String.join(" ", args.getNonOptionArgs()));
 			return;
 		}
-		System.out.println("Acme Store support. Type a message, or 'exit'.");
+		System.out.println("Acme Store support. Type a message, '/new' to start over, or 'exit'.");
 		Scanner scanner = new Scanner(System.in);
 		while (true) {
 			System.out.print("\nyou> ");
@@ -47,7 +51,11 @@ class SupportCli implements ApplicationRunner {
 			if (line.equalsIgnoreCase("exit")) {
 				return;
 			}
-			if (!line.isEmpty()) {
+			if (line.equals("/new")) {
+				this.sessionId = UUID.randomUUID().toString();
+				System.out.println("New conversation.");
+			}
+			else if (!line.isEmpty()) {
 				ask(line);
 			}
 		}
@@ -55,7 +63,8 @@ class SupportCli implements ApplicationRunner {
 
 	private void ask(String message) {
 		try {
-			AgentRunResult<SupportReply> result = this.supportDesk.result(new Ticket(CUSTOMER_ID, message));
+			AgentRunResult<SupportReply> result = this.supportDesk.result(new Ticket(CUSTOMER_ID, message),
+					RunIdentification.forSession(this.sessionId));
 			SupportReply reply = result.output();
 			System.out.println("\nacme (" + reply.handledBy() + ")> " + reply.message());
 			System.out.println("      [" + result.usage().getTotalTokens() + " tokens]");
