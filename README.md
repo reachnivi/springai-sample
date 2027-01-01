@@ -5,7 +5,7 @@ A customer-support desk for a fictional shop, built with
 about 20 lines of agent code and grows, one branch at a time, into a multi-agent system with memory,
 human approval, crash recovery and a remote agent.
 
-> **You are on step 02.** Read [docs/02-tools.md](docs/02-tools.md) for this step.
+> **You are on step 03.** Read [docs/03-structured-output.md](docs/03-structured-output.md) for this step.
 
 ## The path
 

@@ -1,6 +1,8 @@
 package com.example.support.agent;
 
 import com.example.support.order.OrderTools;
+import com.example.support.ticket.Ticket;
+import com.example.support.ticket.Triage;
 import com.example.support.trace.ConsoleTrace;
 
 import org.springframework.ai.agent.Agent;
@@ -14,9 +16,24 @@ import org.springframework.context.annotation.Configuration;
 public class SupportAgentConfig {
 
 	/**
-	 * Same contract as before, but the model can now act. {@code ChatClient} runs the loop:
-	 * call the model, execute the tools it asks for, send the results back, and repeat
-	 * until it answers with text.
+	 * Domain types on both sides. The output type becomes a JSON schema in the prompt, and
+	 * the reply is parsed back into a {@link Triage}.
+	 */
+	@Bean
+	public Agent<Ticket, Triage> triageAgent(ChatModel chatModel, ConsoleTrace trace) {
+		ChatClient chatClient = ChatClient.builder(chatModel)
+			.defaultSystem("You triage incoming messages for the support desk of Acme Store. Do not answer them.")
+			.build();
+		return ChatClientAgent.builder(chatClient)
+			.inputType(Ticket.class, Ticket::message)
+			.outputType(Triage.class)
+			.listener(trace)
+			.build();
+	}
+
+	/**
+	 * {@code ChatClient} runs the tool loop: call the model, execute the tools it asks for,
+	 * send the results back, and repeat until it answers with text.
 	 */
 	@Bean
 	public Agent<String, String> supportAgent(ChatModel chatModel, OrderTools orderTools, ConsoleTrace trace) {

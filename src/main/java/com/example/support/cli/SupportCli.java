@@ -2,7 +2,9 @@ package com.example.support.cli;
 
 import java.util.Scanner;
 
-import org.springframework.ai.agent.Agent;
+import com.example.support.ticket.SupportDesk;
+import com.example.support.ticket.Ticket;
+
 import org.springframework.ai.agent.AgentRunResult;
 import org.springframework.ai.agent.RunException;
 import org.springframework.boot.ApplicationArguments;
@@ -11,17 +13,20 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Talks to the agent from the terminal: one-shot when the application gets arguments, an
+ * Talks to the support desk from the terminal: one-shot when the application gets arguments, an
  * interactive prompt otherwise.
  */
 @Component
 @ConditionalOnProperty(name = "support.cli.enabled", matchIfMissing = true)
 class SupportCli implements ApplicationRunner {
 
-	private final Agent<String, String> supportAgent;
+	/** The customer typing in this terminal. A real application takes it from the login. */
+	private static final String CUSTOMER_ID = "C-1";
 
-	SupportCli(Agent<String, String> supportAgent) {
-		this.supportAgent = supportAgent;
+	private final SupportDesk supportDesk;
+
+	SupportCli(SupportDesk supportDesk) {
+		this.supportDesk = supportDesk;
 	}
 
 	@Override
@@ -49,7 +54,7 @@ class SupportCli implements ApplicationRunner {
 
 	private void ask(String message) {
 		try {
-			AgentRunResult<String> result = this.supportAgent.result(message);
+			AgentRunResult<String> result = this.supportDesk.handle(new Ticket(CUSTOMER_ID, message));
 			System.out.println("\nacme> " + result.output());
 			System.out.println("      [" + result.usage().getTotalTokens() + " tokens]");
 		}
