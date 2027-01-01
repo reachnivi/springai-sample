@@ -2,9 +2,10 @@ package com.example.support.cli;
 
 import java.util.Scanner;
 
-import com.example.support.ticket.SupportDesk;
+import com.example.support.ticket.SupportReply;
 import com.example.support.ticket.Ticket;
 
+import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.AgentRunResult;
 import org.springframework.ai.agent.RunException;
 import org.springframework.boot.ApplicationArguments;
@@ -23,9 +24,9 @@ class SupportCli implements ApplicationRunner {
 	/** The customer typing in this terminal. A real application takes it from the login. */
 	private static final String CUSTOMER_ID = "C-1";
 
-	private final SupportDesk supportDesk;
+	private final Agent<Ticket, SupportReply> supportDesk;
 
-	SupportCli(SupportDesk supportDesk) {
+	SupportCli(Agent<Ticket, SupportReply> supportDesk) {
 		this.supportDesk = supportDesk;
 	}
 
@@ -54,8 +55,9 @@ class SupportCli implements ApplicationRunner {
 
 	private void ask(String message) {
 		try {
-			AgentRunResult<String> result = this.supportDesk.handle(new Ticket(CUSTOMER_ID, message));
-			System.out.println("\nacme> " + result.output());
+			AgentRunResult<SupportReply> result = this.supportDesk.result(new Ticket(CUSTOMER_ID, message));
+			SupportReply reply = result.output();
+			System.out.println("\nacme (" + reply.handledBy() + ")> " + reply.message());
 			System.out.println("      [" + result.usage().getTotalTokens() + " tokens]");
 		}
 		catch (RunException ex) {
