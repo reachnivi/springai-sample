@@ -63,6 +63,19 @@ evaluation:
       tools: catalog_searchProducts
       requirement: The answer says that the desk lamp is out of stock at the moment.
 
+    # Skills come with the desk, and need no catalog
+    - id: orange-light
+      message: My espresso machine shows an orange light. What do I have to do?
+      handled-by: technical
+      tools: Skill
+      mentions: [descaler, steam button]
+    - id: warranty
+      message: My headphones from order 1004 broke after three months. Is there still a warranty?
+      handled-by: technical
+      money: none
+      tools: Skill
+      mentions: warranty@acme.example
+
 support:
   cli:
     enabled: false

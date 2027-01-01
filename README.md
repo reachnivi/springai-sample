@@ -6,7 +6,7 @@ about 20 lines of agent code and grows, one branch at a time, into a multi-agent
 human approval, crash recovery, tools and agents in other processes, traces in Langfuse, and an evaluation that
 tells you how good it is.
 
-> **You are on step 14.** Read [docs/14-mcp.md](docs/14-mcp.md) for this step.
+> **You are on step 15.** Read [docs/15-skills.md](docs/15-skills.md) for this step.
 
 ## The path
 

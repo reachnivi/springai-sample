@@ -13,6 +13,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -55,24 +56,27 @@ public class SpecialistsConfig {
 	/**
 	 * @param catalog the tools of the product team's MCP server, if this application is
 	 * connected to it
+	 * @param supportSkills procedures that the agent loads when it needs them
 	 */
 	@Bean
 	public Agent<String, String> technicalAgent(ChatModel chatModel,
-			ObjectProvider<SyncMcpToolCallbackProvider> catalog) {
+			ObjectProvider<SyncMcpToolCallbackProvider> catalog, ToolCallbackProvider supportSkills) {
 		return specialist(chatModel, "technical", "Helps to set up, use and troubleshoot products", """
 				You help customers set up, use and troubleshoot products. Give the most likely fix first. \
 				If it sounds dangerous (smoke, sparks, burning smell), tell them to unplug it and stop using it. \
-				Otherwise look the product up in the catalog and go by its manual, if you can.""",
-				catalog.stream().toArray());
+				Otherwise load the skill that fits, if there is one, or look the product up in the catalog and go by \
+				its manual, if you can. Give all the steps of a skill, even if it takes more sentences.""",
+				with(supportSkills, catalog));
 	}
 
 	@Bean
 	public Agent<String, String> generalAgent(ChatModel chatModel,
-			ObjectProvider<SyncMcpToolCallbackProvider> catalog) {
+			ObjectProvider<SyncMcpToolCallbackProvider> catalog, ToolCallbackProvider supportSkills) {
 		return specialist(chatModel, "general", "Answers questions about the shop, its products, prices and stock", """
 				You answer general questions about the shop and its products. Look products, prices and stock up in \
-				the catalog first, if you can, and never name a product that you did not find there.""",
-				catalog.stream().toArray());
+				the catalog first, if you can, and never name a product that you did not find there. Load the skill \
+				that fits, if there is one, and give all its steps, even if it takes more sentences.""",
+				with(supportSkills, catalog));
 	}
 
 	/**
@@ -95,6 +99,10 @@ public class SpecialistsConfig {
 					AgentTools.asToolCallback(generalAgent))
 			.build();
 		return ChatClientAgent.of(chatClient);
+	}
+
+	private static Object[] with(ToolCallbackProvider skills, ObjectProvider<SyncMcpToolCallbackProvider> catalog) {
+		return Stream.concat(Stream.of(skills), catalog.stream()).toArray();
 	}
 
 	/**
