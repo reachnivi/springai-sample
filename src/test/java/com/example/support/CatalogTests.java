@@ -38,7 +38,7 @@ class CatalogTests {
 			.run("--spring.ai.mcp.client.enabled=true",
 					"--spring.ai.mcp.client.streamable-http.connections.catalog.url=http://localhost:" + port,
 					"--support.cli.enabled=false", "--spring.ai.model.chat=none",
-					"--support.checkpoints.dir=target/checkpoints");
+					"--support.checkpoints.dir=target/checkpoints", "--support.notes.dir=target/notes");
 	}
 
 	@AfterEach

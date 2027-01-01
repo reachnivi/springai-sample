@@ -35,7 +35,7 @@ class RemoteAgentTests {
 			.run("--server.port=" + port, "--spring.ai.model.chat=none");
 		this.support = new SpringApplicationBuilder(SupportApplication.class, SupportTest.ScriptedModelConfig.class)
 			.run("--support.logistics.url=http://localhost:" + port, "--support.cli.enabled=false",
-					"--spring.ai.model.chat=none", "--support.checkpoints.dir=target/checkpoints");
+					"--spring.ai.model.chat=none", "--support.checkpoints.dir=target/checkpoints", "--support.notes.dir=target/notes");
 	}
 
 	@AfterEach

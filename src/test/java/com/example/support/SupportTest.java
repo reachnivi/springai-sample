@@ -19,7 +19,7 @@ import org.springframework.test.annotation.DirtiesContext.ClassMode;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(properties = { "support.cli.enabled=false", "spring.ai.model.chat=none",
-		"support.checkpoints.dir=target/checkpoints" })
+		"support.checkpoints.dir=target/checkpoints", "support.notes.dir=target/notes" })
 @Import(SupportTest.ScriptedModelConfig.class)
 @DirtiesContext(classMode = ClassMode.BEFORE_EACH_TEST_METHOD) // a fresh script each time
 @interface SupportTest {

@@ -77,6 +77,8 @@ evaluation:
       mentions: warranty@acme.example
 
 support:
+  notes:
+    dir: target/evaluation-notes    # never written, so every case starts without notes
   cli:
     enabled: false
   trace:

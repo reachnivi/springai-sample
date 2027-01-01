@@ -1,9 +1,11 @@
 package com.example.support.agent;
 
 import java.util.List;
+import java.util.function.Function;
 
 import com.example.support.guard.Guardrails;
 import com.example.support.metrics.AgentMetrics;
+import com.example.support.notes.CustomerNotes;
 import com.example.support.ticket.SupportReply;
 import com.example.support.ticket.Ticket;
 import com.example.support.ticket.Triage;
@@ -40,7 +42,7 @@ public class SupportDeskConfig {
 			Agent<TriagedTicket, String> refundsAgent, Agent<String, String> technicalAgent,
 			Agent<String, String> generalAgent, Agent<String, String> supervisorAgent, SessionFeature memory,
 			CheckpointFeature checkpoints, Guardrails guardrails, AgentMetrics metrics, AgentTracing tracing,
-			ConsoleTrace trace) {
+			ConsoleTrace trace, CustomerNotes notes) {
 
 		// A node with an action of its own, because it keeps the ticket next to the triage
 		Node<Ticket, TriagedTicket> triage = AgentNodes.builder("triage")
@@ -70,16 +72,20 @@ public class SupportDeskConfig {
 			})
 			.build();
 
+		// What the specialists read. Refunds are not among them: what a customer once said must
+		// not weigh in when money is at stake.
+		Function<TriagedTicket, String> prompt = notes::addTo;
+
 		Graph<Ticket, SupportReply> graph = Graph.builder()
 			.inputType(Ticket.class)
 			.outputType(SupportReply.class)
 			.build(g -> g.edge(g.start, triage)
 				// Edges are tried in order: the first whose condition holds is followed
-				.edge(triage, orders, ticket -> ticket.is(Category.ORDER), TriagedTicket::toPrompt)
+				.edge(triage, orders, ticket -> ticket.is(Category.ORDER), prompt)
 				.conditionalEdge(triage, refunds, ticket -> ticket.is(Category.REFUND))
-				.edge(triage, technical, ticket -> ticket.is(Category.TECHNICAL), TriagedTicket::toPrompt)
-				.edge(triage, supervisor, ticket -> ticket.is(Category.MIXED), TriagedTicket::toPrompt)
-				.transformingEdge(triage, general, TriagedTicket::toPrompt)
+				.edge(triage, technical, ticket -> ticket.is(Category.TECHNICAL), prompt)
+				.edge(triage, supervisor, ticket -> ticket.is(Category.MIXED), prompt)
+				.transformingEdge(triage, general, prompt)
 				.transformingEdge(orders, remember, text -> new SupportReply("orders", text))
 				.transformingEdge(refunds, remember, text -> new SupportReply("refunds", text))
 				.transformingEdge(technical, remember, text -> new SupportReply("technical", text))

@@ -6,7 +6,7 @@ about 20 lines of agent code and grows, one branch at a time, into a multi-agent
 human approval, crash recovery, tools and agents in other processes, traces in Langfuse, and an evaluation that
 tells you how good it is.
 
-> **You are on step 16.** Read [docs/16-planning.md](docs/16-planning.md) for this step.
+> **You are on step 17.** Read [docs/17-long-term-memory.md](docs/17-long-term-memory.md) for this step.
 
 ## The path
 

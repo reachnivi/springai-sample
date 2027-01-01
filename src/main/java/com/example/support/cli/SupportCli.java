@@ -1,12 +1,15 @@
 package com.example.support.cli;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Scanner;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import com.example.support.metrics.AgentMetrics;
+import com.example.support.notes.CustomerNotes;
+import com.example.support.notes.NoteKeeper;
 import com.example.support.refund.ManagerVerdict;
 import com.example.support.refund.RefundProposal;
 import com.example.support.ticket.SupportReply;
@@ -42,6 +45,8 @@ class SupportCli implements ApplicationRunner {
 			  /retry                     run the last message again, from where it failed
 			  /approve <session> <run>   approve a refund left for later
 			  /reject <session> <run>    reject it
+			  /notes                     show what the desk remembers about you
+			  /forget                    delete it
 			  /stats                     show which agents use the time and the tokens
 			  exit""";
 
@@ -49,15 +54,22 @@ class SupportCli implements ApplicationRunner {
 
 	private final MeterRegistry metrics;
 
+	private final CustomerNotes notes;
+
+	private final NoteKeeper noteKeeper;
+
 	private final Scanner scanner = new Scanner(System.in);
 
 	private String sessionId = newId();
 
 	private Runnable lastRun = () -> System.out.println("Nothing to retry.");
 
-	SupportCli(Agent<Ticket, SupportReply> supportDesk, MeterRegistry metrics) {
+	SupportCli(Agent<Ticket, SupportReply> supportDesk, MeterRegistry metrics, CustomerNotes notes,
+			NoteKeeper noteKeeper) {
 		this.supportDesk = supportDesk;
 		this.metrics = metrics;
+		this.notes = notes;
+		this.noteKeeper = noteKeeper;
 	}
 
 	@Override
@@ -72,15 +84,23 @@ class SupportCli implements ApplicationRunner {
 			String[] words = line.split("\\s+");
 			switch (words[0]) {
 				case "exit" -> {
+					takeNotes();
 					return;
 				}
 				case "" -> {
 				}
 				case "/new" -> {
+					takeNotes();
 					this.sessionId = newId();
 					System.out.println("New conversation.");
 				}
 				case "/retry" -> this.lastRun.run();
+				case "/notes" -> print(this.notes.of(CUSTOMER_ID));
+				case "/forget" -> {
+					this.notes.forget(CUSTOMER_ID);
+					this.sessionId = newId(); // or this conversation would end up in the notes again
+					System.out.println("Forgotten. New conversation.");
+				}
 				case "/stats" -> printStats();
 				case "/approve", "/reject" -> {
 					if (words.length == 3) {
@@ -93,6 +113,24 @@ class SupportCli implements ApplicationRunner {
 				default -> ask(line);
 			}
 		}
+	}
+
+	/** The conversation is over: what is worth knowing next time? */
+	private void takeNotes() {
+		try {
+			List<String> before = this.notes.of(CUSTOMER_ID);
+			List<String> after = this.noteKeeper.update(CUSTOMER_ID, this.sessionId);
+			if (!after.equals(before)) {
+				print(after);
+			}
+		}
+		catch (RunException ex) {
+			System.out.println("[notes not updated] " + ex.getMessage());
+		}
+	}
+
+	private static void print(List<String> notes) {
+		System.out.println(notes.isEmpty() ? "No notes about you." : "Notes about you:\n- " + String.join("\n- ", notes));
 	}
 
 	private void ask(String message) {
