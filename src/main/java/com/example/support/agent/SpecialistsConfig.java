@@ -41,7 +41,7 @@ public class SpecialistsConfig {
 
 	@Bean
 	public Agent<String, String> ordersAgent(ChatModel chatModel, OrderTools orderTools) {
-		return specialist(chatModel, "You answer questions about orders. Look them up with your tools." + STYLE,
+		return specialist(chatModel, "You answer questions about orders. Look them up with your tools right away, without announcing it." + STYLE,
 				orderTools);
 	}
 
@@ -50,7 +50,7 @@ public class SpecialistsConfig {
 			@Value("classpath:refund-policy.md") Resource policy) throws IOException {
 		return specialist(chatModel, """
 				You tell customers whether an order can be refunded. \
-				Look it up with your tools, then apply this policy:
+				Look it up with your tools right away, without announcing it, then apply this policy:
 
 				""" + policy.getContentAsString(StandardCharsets.UTF_8) + STYLE, orderTools);
 	}
