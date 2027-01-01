@@ -22,7 +22,8 @@ public record Triage(
 				What the customer wants.
 				ORDER: to know the status, delivery or content of an order.
 				REFUND: money back or to return something, whatever the reason, even if the product is broken.
-				TECHNICAL: help to set up, use or repair a product, without asking for money back.
+				TECHNICAL: help to set up, use or repair a product, without asking for money back. Always this one \
+				if something is dangerous: smoke, sparks, a burning smell.
 				MIXED: two or more of these in one message.
 				GENERAL: anything else.""";
 

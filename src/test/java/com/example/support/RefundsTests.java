@@ -4,9 +4,12 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
+import com.example.support.refund.RefundLedger;
 import com.example.support.ticket.SupportReply;
 import com.example.support.ticket.Ticket;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.test.ScriptedChatModel;
@@ -23,6 +26,9 @@ class RefundsTests {
 
 	@Autowired
 	private Agent<Ticket, SupportReply> supportDesk;
+
+	@Autowired
+	private RefundLedger ledger;
 
 	@Test
 	void analystsWorkAtTheSameTime() {
@@ -49,6 +55,20 @@ class RefundsTests {
 
 		assertThat(reply.message()).startsWith("I could not find that order");
 		assertThat(this.model.getPrompts()).hasSize(1); // only triage: no analyst was bothered
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "1003", "1004" }) // in transit, and delivered 95 days ago
+	void nothingIsPaidTooEarlyOrTooLate(String orderId) {
+		triageTo(orderId);
+		this.model.replyWhen("Decision: refund declined", "Sorry, no.");
+		this.model.replyWhen("You review replies", "{\"accepted\": true, \"feedback\": \"\"}");
+
+		SupportReply reply = this.supportDesk.result(new Ticket("C-1", "Refund " + orderId)).output();
+
+		assertThat(reply.message()).isEqualTo("Sorry, no.");
+		assertThat(this.ledger.findByCustomer("C-1")).extracting("orderId").doesNotContain(orderId);
+		assertThat(this.model.getPrompts()).hasSize(3); // triage, writer and critic: no analyst, no decider
 	}
 
 	private void triageTo(String orderId) {

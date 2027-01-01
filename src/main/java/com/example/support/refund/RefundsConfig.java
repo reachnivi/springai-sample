@@ -3,12 +3,14 @@ package com.example.support.refund;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
 import com.example.support.order.Order;
 import com.example.support.order.OrderRepository;
 import com.example.support.ticket.TriagedTicket;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.SelectionPolicy;
@@ -32,6 +34,9 @@ import static org.springframework.ai.agent.ExecutionContextPropagation.ISOLATED;
  */
 @Configuration
 public class RefundsConfig {
+
+	/** In days. The longest one in refund-policy.md. */
+	private static final int LONGEST_PERIOD = 90;
 
 	/** Shared between the nodes of the graph, for what does not travel along the edges. */
 	private static final Key<RefundCase> CASE = Key.of("refund-case", RefundCase.class);
@@ -124,6 +129,9 @@ public class RefundsConfig {
 			.build(g -> g.edge(g.start, openCase)
 				.edge(openCase, g.end, refundCase -> refundCase.order() == null,
 						refundCase -> "I could not find that order in your account. Which order number is it about?")
+				// No opinions needed, and no model that could see it differently
+				.edge(openCase, settle, refundCase -> ruledOut(refundCase.order()) != null,
+						refundCase -> new RefundDecision(false, ruledOut(refundCase.order())))
 				.edge(openCase, analysts)
 				.edge(analysts, decide)
 				.conditionalEdge(decide, approve,
@@ -135,6 +143,22 @@ public class RefundsConfig {
 				.edge(reply, g.end));
 
 		return GraphAgent.builder(graph).name("refunds").build();
+	}
+
+	/**
+	 * The part of the policy that is only about dates. Models are bad at comparing numbers.
+	 * @return why there is no refund, whatever the reason for the request, or null
+	 */
+	private static @Nullable String ruledOut(Order order) {
+		LocalDate deliveredOn = order.deliveredOn();
+		if (deliveredOn == null) {
+			return "The order has not been delivered yet. It can be refunded once it has arrived";
+		}
+		if (deliveredOn.isBefore(LocalDate.now().minusDays(LONGEST_PERIOD))) {
+			return "It was delivered more than %d days ago. The manufacturer's warranty may still cover it"
+				.formatted(LONGEST_PERIOD);
+		}
+		return null;
 	}
 
 	@Bean

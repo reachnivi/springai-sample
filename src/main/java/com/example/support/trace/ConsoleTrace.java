@@ -7,6 +7,7 @@ import org.springframework.ai.agent.model.ModelEvent.ModelCallCompletedEvent;
 import org.springframework.ai.agent.tools.ToolEvent.ToolCallCompletedEvent;
 import org.springframework.ai.agent.tools.ToolEvent.ToolCallFailedEvent;
 import org.springframework.ai.agent.tools.ToolEvent.ToolCallStartedEvent;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,6 +16,12 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class ConsoleTrace implements AgentListener<AgentEvent> {
+
+	private final boolean enabled;
+
+	public ConsoleTrace(@Value("${support.trace.enabled:true}") boolean enabled) {
+		this.enabled = enabled;
+	}
 
 	@Override
 	public Class<AgentEvent> eventType() {
@@ -34,7 +41,10 @@ public class ConsoleTrace implements AgentListener<AgentEvent> {
 		}
 	}
 
-	private static void print(String path, String text) {
+	private void print(String path, String text) {
+		if (!this.enabled) {
+			return;
+		}
 		String line = text.replaceAll("\\s+", " ");
 		System.out.println("  | " + path + (path.isEmpty() ? "" : " ") + (line.length() > 140 ? line.substring(0, 140) + "..." : line));
 	}
