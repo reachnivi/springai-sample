@@ -14,17 +14,17 @@ previous step ran into a concrete limit.
 
 | Branch | What gets built | Agentic pattern | Spring AI Agent API |
 |---|---|---|---|
-| [`step-01-hello-agent`](../../tree/step-01-hello-agent) | An assistant that answers questions | Single LLM call | `Agent<I, O>`, `ChatClientAgent` |
-| [`step-02-tools`](../../tree/step-02-tools) | It looks up real orders | Tool use (ReAct loop) | `@Tool`, `AgentListener` |
-| [`step-03-structured-output`](../../tree/step-03-structured-output) | A triage agent returning a Java record | Structured output | `inputType`, `outputType` |
-| [`step-04-routing`](../../tree/step-04-routing) | Specialists, picked by triage | Prompt chaining, routing | `GraphAgent`, `AgentNodes.subAgent` |
-| [`step-05-parallelization`](../../tree/step-05-parallelization) | Refund analysts working side by side | Parallelization, fan-in | `AgentNodes.parallel`, `SelectionPolicy` |
-| [`step-06-evaluator-optimizer`](../../tree/step-06-evaluator-optimizer) | A critic that sends drafts back | Evaluator-optimizer (reflection) | `ModelGraphAgent`, graph cycles |
-| [`step-07-supervisor`](../../tree/step-07-supervisor) | A lead agent delegating mixed requests | Orchestrator-workers, agents as tools | `AgentTools.asToolCallback` |
-| [`step-08-memory`](../../tree/step-08-memory) | Conversations that carry on | Memory, context compaction | `SessionFeature`, context propagation |
-| [`step-09-human-in-the-loop`](../../tree/step-09-human-in-the-loop) | A manager approves large refunds | Human-in-the-loop, durable execution | `AgentNodes.interrupt`, `CheckpointFeature` |
-| [`step-10-guardrails-observability`](../../tree/step-10-guardrails-observability) | Redaction, access control, metrics | Guardrails, observability | `Feature`, `ToolCallInterceptor`, `ModelCallInterceptor` |
-| [`step-11-a2a`](../../tree/step-11-a2a) | A logistics agent in another process | Agent-to-agent (A2A) | `AdvertisedAgent`, `A2ARemoteAgent` |
+| [`step-01-hello-agent`](https://github.com/reachnivi/springai-sample/tree/step-01-hello-agent) | An assistant that answers questions | Single LLM call | `Agent<I, O>`, `ChatClientAgent` |
+| [`step-02-tools`](https://github.com/reachnivi/springai-sample/tree/step-02-tools) | It looks up real orders | Tool use (ReAct loop) | `@Tool`, `AgentListener` |
+| [`step-03-structured-output`](https://github.com/reachnivi/springai-sample/tree/step-03-structured-output) | A triage agent returning a Java record | Structured output | `inputType`, `outputType` |
+| [`step-04-routing`](https://github.com/reachnivi/springai-sample/tree/step-04-routing) | Specialists, picked by triage | Prompt chaining, routing | `GraphAgent`, `AgentNodes.subAgent` |
+| [`step-05-parallelization`](https://github.com/reachnivi/springai-sample/tree/step-05-parallelization) | Refund analysts working side by side | Parallelization, fan-in | `AgentNodes.parallel`, `SelectionPolicy` |
+| [`step-06-evaluator-optimizer`](https://github.com/reachnivi/springai-sample/tree/step-06-evaluator-optimizer) | A critic that sends drafts back | Evaluator-optimizer (reflection) | `ModelGraphAgent`, graph cycles |
+| [`step-07-supervisor`](https://github.com/reachnivi/springai-sample/tree/step-07-supervisor) | A lead agent delegating mixed requests | Orchestrator-workers, agents as tools | `AgentTools.asToolCallback` |
+| [`step-08-memory`](https://github.com/reachnivi/springai-sample/tree/step-08-memory) | Conversations that carry on | Memory, context compaction | `SessionFeature`, context propagation |
+| [`step-09-human-in-the-loop`](https://github.com/reachnivi/springai-sample/tree/step-09-human-in-the-loop) | A manager approves large refunds | Human-in-the-loop, durable execution | `AgentNodes.interrupt`, `CheckpointFeature` |
+| [`step-10-guardrails-observability`](https://github.com/reachnivi/springai-sample/tree/step-10-guardrails-observability) | Redaction, access control, metrics | Guardrails, observability | `Feature`, `ToolCallInterceptor`, `ModelCallInterceptor` |
+| [`step-11-a2a`](https://github.com/reachnivi/springai-sample/tree/step-11-a2a) | A logistics agent in another process | Agent-to-agent (A2A) | `AdvertisedAgent`, `A2ARemoteAgent` |
 
 See exactly what one step adds with a diff between branches:
 
