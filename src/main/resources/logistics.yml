@@ -1,0 +1,19 @@
+spring:
+  main:
+    banner-mode: off
+  ai:
+    anthropic:
+      chat:
+        model: ${ANTHROPIC_MODEL:claude-opus-5-6}
+        max-tokens: 16000
+
+server:
+  port: 8081
+
+logistics:
+  url: http://localhost:${server.port}    # as seen by the callers
+
+logging:
+  level:
+    root: warn
+    com.example.logistics: info

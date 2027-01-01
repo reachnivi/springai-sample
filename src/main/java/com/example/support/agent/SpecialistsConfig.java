@@ -1,5 +1,7 @@
 package com.example.support.agent;
 
+import java.util.stream.Stream;
+
 import com.example.support.order.OrderTools;
 import com.example.support.ticket.Ticket;
 import com.example.support.ticket.Triage;
@@ -9,6 +11,8 @@ import org.springframework.ai.agent.chatclient.ChatClientAgent;
 import org.springframework.ai.agent.tools.AgentTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.tool.ToolCallback;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -35,10 +39,16 @@ public class SpecialistsConfig {
 			.build();
 	}
 
+	/**
+	 * @param remoteTools the logistics agent, if this application is connected to it
+	 */
 	@Bean
-	public Agent<String, String> ordersAgent(ChatModel chatModel, OrderTools orderTools) {
-		return specialist(chatModel, "orders", "Answers questions about the status, delivery and content of orders",
-				"You answer questions about orders. Look them up with your tools.", orderTools);
+	public Agent<String, String> ordersAgent(ChatModel chatModel, OrderTools orderTools,
+			ObjectProvider<ToolCallback> remoteTools) {
+		Object[] tools = Stream.concat(Stream.of(orderTools), remoteTools.stream()).toArray();
+		return specialist(chatModel, "orders", "Answers questions about the status, delivery and content of orders", """
+				You answer questions about orders. Look them up with your tools. \
+				For parcels in transit, ask logistics if you can.""", tools);
 	}
 
 	@Bean

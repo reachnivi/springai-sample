@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- Run the other application with -Dstart-class=com.example.logistics.LogisticsApplication -->
+        <start-class>com.example.support.SupportApplication</start-class>
         <spring-ai.version>2.1.1</spring-ai.version>
         <!-- Incubating: APIs may change until it merges into Spring AI 3.0 -->
         <spring-ai-agent.version>0.8.1</spring-ai-agent.version>
@@ -60,6 +62,26 @@
             <groupId>org.springframework.experimental.ai</groupId>
             <artifactId>spring-ai-agent-checkpoint</artifactId>
             <version>${spring-ai-agent.version}</version>
+        </dependency>
+        <!-- A2A: call remote agents (client), and be one (server) -->
+        <dependency>
+            <groupId>org.springframework.experimental.ai</groupId>
+            <artifactId>spring-ai-agent-a2a-client</artifactId>
+            <version>${spring-ai-agent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.experimental.ai</groupId>
+            <artifactId>spring-ai-agent-a2a-server-autoconfigure</artifactId>
+            <version>${spring-ai-agent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.experimental.ai</groupId>
+            <artifactId>spring-ai-agent-a2a-server-jsonrpc</artifactId>
+            <version>${spring-ai-agent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
         <dependency>
