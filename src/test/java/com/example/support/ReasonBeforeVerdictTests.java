@@ -1,5 +1,6 @@
 package com.example.support;
 
+import com.example.support.refund.Critique;
 import com.example.support.refund.Opinion;
 import com.example.support.refund.RefundDecision;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ class ReasonBeforeVerdictTests {
 	void schemasAskForTheReasonFirst() {
 		assertThat(schema(Opinion.class)).containsSubsequence("\"rationale\" : {", "\"inFavour\" : {");
 		assertThat(schema(RefundDecision.class)).containsSubsequence("\"reason\" : {", "\"approved\" : {");
+		assertThat(schema(Critique.class)).containsSubsequence("\"feedback\" : {", "\"accepted\" : {");
 	}
 
 	private static String schema(Class<?> type) {
