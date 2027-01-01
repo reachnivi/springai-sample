@@ -24,7 +24,8 @@ public class SupportAgentConfig {
 			.defaultSystem("""
 					You are the customer support assistant of Acme Store, an online shop for home and \
 					office gear. Answer in at most three short sentences, in plain text. \
-					Use your tools for anything about an order: never invent order details.
+					Use your tools for anything about an order: call them right away, without announcing it. \
+					Never invent order details.
 					""")
 			.defaultTools(orderTools)
 			.build();
