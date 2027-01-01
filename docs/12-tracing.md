@@ -92,12 +92,20 @@ use this for real, decide who may see the traces and how long you keep them.
 
 ## Run it
 
-You need [Docker](https://docs.docker.com/get-docker/). Langfuse took 1.5 to 2.5 GB of memory in our test, and 4 GB of
-disk. Together with `qwen3:8b`, you need a machine with 16 GB, and not much else running on it. Start it:
+You need [Docker](https://docs.docker.com/get-docker/) or [Podman](https://podman.io). Langfuse took 1.5 to 2.5 GB of
+memory in our test, and 4 GB of disk. Together with `qwen3:8b`, you need a machine with 16 GB, and not much else running
+on it. Start it:
 
 ```bash
 docker compose -f langfuse/compose.yaml up -d
 ```
+
+With Podman, type `podman compose` instead of `docker compose`, here and below. Two things to know:
+
+- `podman compose` needs a helper, either `podman-compose` or `docker-compose`. If it finds none, install the first one:
+  `pip install podman-compose`.
+- On a Mac or on Windows, Podman runs in a virtual machine, which may have too little memory for Langfuse. Give it 4 GB:
+  `podman machine stop`, then `podman machine set --memory 4096`, then `podman machine start`.
 
 After about half a minute, sign in at <http://localhost:3000> as `dev@example.com` with the password
 `langfuse-local`. Then start the desk with the extra profile. With Ollama:

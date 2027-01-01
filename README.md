@@ -156,7 +156,7 @@ export ANTHROPIC_MODEL=claude-haiku-5-5
 ### Watch it in Langfuse
 
 From step 12 on, you can see every run in [Langfuse](https://langfuse.com), on your machine: each agent, each prompt, each
-tool call. It needs Docker. [docs/12-tracing.md](https://github.com/reachnivi/springai-sample/blob/step-12-tracing/docs/12-tracing.md)
+tool call. It needs Docker or Podman. [docs/12-tracing.md](https://github.com/reachnivi/springai-sample/blob/step-12-tracing/docs/12-tracing.md)
 shows how.
 
 ### Either way
