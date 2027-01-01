@@ -127,15 +127,6 @@ public class RefundsConfig {
 			.build();
 	}
 
-	@Bean
-	public Agent<ReplyBrief, String> replyWriter(ChatModel chatModel) {
-		ChatClient chatClient = ChatClient.builder(chatModel).defaultSystem("""
-				You write the reply of Acme Store to a customer who asked for a refund, in at most four short \
-				sentences of plain text. State the decision and its reason. Never mention analysts or internal \
-				opinions.""").build();
-		return ChatClientAgent.builder(chatClient).inputType(ReplyBrief.class, ReplyBrief::toPrompt).build();
-	}
-
 	private static Agent<RefundCase, Opinion> analyst(ChatModel chatModel, String systemPrompt, Object... tools) {
 		ChatClient chatClient = ChatClient.builder(chatModel).defaultSystem(systemPrompt).defaultTools(tools).build();
 		return ChatClientAgent.builder(chatClient)

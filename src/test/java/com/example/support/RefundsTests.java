@@ -34,6 +34,7 @@ class RefundsTests {
 			.replyWhen("customer happy", opinion(true, "Regular customer", allThreeCalled));
 		this.model.replyWhen("opinions of three analysts", "{\"approved\": true, \"reason\": \"Within 30 days\"}");
 		this.model.replyWhen("Decision: refund approved", "Your refund is approved.");
+		this.model.replyWhen("You review replies", "{\"accepted\": true, \"feedback\": \"\"}");
 
 		SupportReply reply = this.supportDesk.result(new Ticket("C-1", "I want to return 1001")).output();
 

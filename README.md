@@ -5,7 +5,7 @@ A customer-support desk for a fictional shop, built with
 about 20 lines of agent code and grows, one branch at a time, into a multi-agent system with memory,
 human approval, crash recovery and a remote agent.
 
-> **You are on step 05.** Read [docs/05-parallelization.md](docs/05-parallelization.md) for this step.
+> **You are on step 06.** Read [docs/06-evaluator-optimizer.md](docs/06-evaluator-optimizer.md) for this step.
 
 ## The path
 
