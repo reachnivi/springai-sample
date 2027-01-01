@@ -36,7 +36,7 @@ public class SpecialistsConfig {
 
 	@Bean
 	public Agent<String, String> ordersAgent(ChatModel chatModel, OrderTools orderTools) {
-		return specialist(chatModel, "You answer questions about orders. Look them up with your tools." + STYLE,
+		return specialist(chatModel, "You answer questions about orders. Look them up with your tools right away, without announcing it." + STYLE,
 				orderTools);
 	}
 

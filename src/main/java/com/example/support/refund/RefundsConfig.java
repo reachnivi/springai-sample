@@ -105,7 +105,8 @@ public class RefundsConfig {
 	@Bean
 	public Agent<RefundCase, Opinion> riskAnalyst(ChatModel chatModel, CustomerTools customerTools) {
 		return analyst(chatModel, """
-				You look for signs of refund abuse, and nothing else. Check the refund history of the customer. \
+				You look for signs of refund abuse, and nothing else. First call your tool to check \
+				the refund history of the customer. \
 				One old refund is not a sign of abuse.""", customerTools);
 	}
 
@@ -113,7 +114,7 @@ public class RefundsConfig {
 	public Agent<RefundCase, Opinion> loyaltyAnalyst(ChatModel chatModel, CustomerTools customerTools) {
 		return analyst(chatModel, """
 				You judge whether keeping this customer happy is worth the refund, and nothing else. \
-				Check their order history.""", customerTools);
+				First call your tool to check their order history.""", customerTools);
 	}
 
 	@Bean
