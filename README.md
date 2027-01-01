@@ -3,7 +3,8 @@
 A customer-support desk for a fictional shop, built with
 [Spring AI Agent](https://spring.io/blog/2026/12/03/spring-ai-agent-announcement). It starts as
 about 20 lines of agent code and grows, one branch at a time, into a multi-agent system with memory,
-human approval, crash recovery and a remote agent.
+human approval, crash recovery, tools and agents in other processes, traces in Langfuse, and an evaluation that
+tells you how good it is.
 
 > **You are on step 05.** Read [docs/05-parallelization.md](docs/05-parallelization.md) for this step.
 
@@ -25,6 +26,12 @@ previous step ran into a concrete limit.
 | [`step-09-human-in-the-loop`](https://github.com/reachnivi/springai-sample/tree/step-09-human-in-the-loop) | A manager approves large refunds | Human-in-the-loop, durable execution | `AgentNodes.interrupt`, `CheckpointFeature` |
 | [`step-10-guardrails-observability`](https://github.com/reachnivi/springai-sample/tree/step-10-guardrails-observability) | Redaction, access control, metrics | Guardrails, observability | `Feature`, `ToolCallInterceptor`, `ModelCallInterceptor` |
 | [`step-11-a2a`](https://github.com/reachnivi/springai-sample/tree/step-11-a2a) | A logistics agent in another process | Agent-to-agent (A2A) | `AdvertisedAgent`, `A2ARemoteAgent` |
+| [`step-12-tracing`](https://github.com/reachnivi/springai-sample/tree/step-12-tracing) | Every run as a trace in Langfuse | Agent tracing | `Feature`, `AgentLifecycleHook`, OpenTelemetry |
+| [`step-13-evaluation`](https://github.com/reachnivi/springai-sample/tree/step-13-evaluation) | Nine cases that measure the desk | Evaluation, model as judge | A second application with the same beans |
+| [`step-14-mcp`](https://github.com/reachnivi/springai-sample/tree/step-14-mcp) | A product catalog in another process | Shared tools (MCP) | `@McpTool`, `SyncMcpToolCallbackProvider` |
+| [`step-15-skills`](https://github.com/reachnivi/springai-sample/tree/step-15-skills) | Procedures in Markdown, loaded on demand | Agent skills, progressive disclosure | `SkillsTool` (community) |
+| [`step-16-planning`](https://github.com/reachnivi/springai-sample/tree/step-16-planning) | A supervisor that plans, and hires helpers | Planning, dynamic subagents | `AttributeAwareToolCallback`, agents built at run time |
+| [`step-17-long-term-memory`](https://github.com/reachnivi/springai-sample/tree/step-17-long-term-memory) | Notes about each customer, across conversations | Long-term memory | An agent that runs after the conversation |
 
 See exactly what one step adds with a diff between branches:
 
@@ -51,7 +58,15 @@ flowchart TB
     subgraph net["Beyond one process"]
         s11["11 A2A<br/>+ remote logistics agent"]
     end
-    one --> team --> prod --> net
+    subgraph see["See and measure"]
+        direction LR
+        s12["12 Tracing<br/>+ Langfuse"] --> s13["13 Evaluation<br/>+ cases and a judge"]
+    end
+    subgraph more["Know more, do more"]
+        direction LR
+        s14["14 MCP<br/>+ product catalog"] --> s15["15 Skills<br/>+ procedures"] --> s16["16 Planning<br/>+ hired helpers"] --> s17["17 Long-term memory<br/>+ customer notes"]
+    end
+    one --> team --> prod --> net --> see --> more
 ```
 
 And this is where it ends up. The numbers say which step adds each part:
@@ -61,7 +76,9 @@ flowchart TB
     you([Customer and manager]) --> cli["SupportCli 01"]
     cli --> redact["Card numbers removed 10"]
     redact --> triage
-    subgraph desk["supportDesk 04, with memory 08, checkpoints 09, guardrails and metrics 10"]
+    cli -- "conversation over" --> keeper(["note keeper 17"])
+    keeper --> notes["Customer notes 17"]
+    subgraph desk["supportDesk 04, with memory 08, checkpoints 09, guardrails and metrics 10, tracing 12"]
         triage(["triage 03"])
         triage --> orders(["orders 04"])
         triage --> technical(["technical 04"])
@@ -70,6 +87,7 @@ flowchart TB
         supervisor -.-> orders
         supervisor -.-> technical
         supervisor -.-> general
+        supervisor -.-> helper(["hired helper 16"])
         triage --> open
         subgraph refunds["refunds 05"]
             open["open-case 05"] --> analysts(["policy, risk, loyalty<br/>in parallel 05"])
@@ -82,10 +100,18 @@ flowchart TB
     end
     orders --> tools[["OrderTools 02"]]
     orders --> logistics(["logistics agent 11<br/>another process"])
+    technical --> skills["Skills 15"]
+    general --> skills
+    technical --> catalog[["Catalog 14<br/>MCP, another process"]]
+    general --> catalog
+    notes -.-> desk
+    desk -- "traces" --> langfuse[("Langfuse 12")]
+    evaluation["Evaluation 13"] -- "plays cases" --> desk
+    evaluation -- "scores" --> langfuse
 ```
 
-Rounded boxes are agents, which call the model. Square boxes are plain code. Solid arrows are chosen by code, dotted
-ones by the model. **Every guide in `docs/` has a diagram like this, with what is new and what changed in that step
+Rounded boxes are agents, which call the model. Square boxes are plain code. The dotted arrows of the supervisor are
+chosen by the model, the solid ones by code. **Every guide in `docs/` has a diagram like this, with what is new and what changed in that step
 highlighted**, a list of the files involved, and an explanation of how the new part works.
 
 ## Run it
@@ -126,6 +152,12 @@ calls per message, so you may prefer a cheaper model while practising:
 ```bash
 export ANTHROPIC_MODEL=claude-haiku-5-5
 ```
+
+### Watch it in Langfuse
+
+From step 12 on, you can see every run in [Langfuse](https://langfuse.com), on your machine: each agent, each prompt, each
+tool call. It needs Docker. [docs/12-tracing.md](https://github.com/reachnivi/springai-sample/blob/step-12-tracing/docs/12-tracing.md)
+shows how.
 
 ### Either way
 
