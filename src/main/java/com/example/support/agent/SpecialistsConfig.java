@@ -1,8 +1,5 @@
 package com.example.support.agent;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-
 import com.example.support.order.OrderTools;
 import com.example.support.ticket.Ticket;
 import com.example.support.ticket.Triage;
@@ -11,10 +8,8 @@ import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.chatclient.ChatClientAgent;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.Resource;
 
 /**
  * The individual agents. Each has one job, a short prompt, and only the tools it needs.
@@ -43,16 +38,6 @@ public class SpecialistsConfig {
 	public Agent<String, String> ordersAgent(ChatModel chatModel, OrderTools orderTools) {
 		return specialist(chatModel, "You answer questions about orders. Look them up with your tools." + STYLE,
 				orderTools);
-	}
-
-	@Bean
-	public Agent<String, String> refundsAgent(ChatModel chatModel, OrderTools orderTools,
-			@Value("classpath:refund-policy.md") Resource policy) throws IOException {
-		return specialist(chatModel, """
-				You tell customers whether an order can be refunded. \
-				Look it up with your tools, then apply this policy:
-
-				""" + policy.getContentAsString(StandardCharsets.UTF_8) + STYLE, orderTools);
 	}
 
 	@Bean

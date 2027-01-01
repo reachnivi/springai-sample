@@ -26,7 +26,7 @@ public class SupportDeskConfig {
 
 	@Bean
 	public Agent<Ticket, SupportReply> supportDesk(Agent<Ticket, Triage> triageAgent, Agent<String, String> ordersAgent,
-			Agent<String, String> refundsAgent, Agent<String, String> technicalAgent,
+			Agent<TriagedTicket, String> refundsAgent, Agent<String, String> technicalAgent,
 			Agent<String, String> generalAgent, ConsoleTrace trace) {
 
 		// A node with an action of its own, because it keeps the ticket next to the triage
@@ -37,7 +37,7 @@ public class SupportDeskConfig {
 					triageAgent.nestedResult(ticket, context, "triage", ISOLATED).output()))
 			.build();
 		Node<String, String> orders = AgentNodes.subAgent("orders", ordersAgent, ISOLATED);
-		Node<String, String> refunds = AgentNodes.subAgent("refunds", refundsAgent, ISOLATED);
+		Node<TriagedTicket, String> refunds = AgentNodes.subAgent("refunds", refundsAgent, ISOLATED);
 		Node<String, String> technical = AgentNodes.subAgent("technical", technicalAgent, ISOLATED);
 		Node<String, String> general = AgentNodes.subAgent("general", generalAgent, ISOLATED);
 
@@ -47,7 +47,7 @@ public class SupportDeskConfig {
 			.build(g -> g.edge(g.start, triage)
 				// Edges are tried in order: the first whose condition holds is followed
 				.edge(triage, orders, ticket -> ticket.is(Category.ORDER), TriagedTicket::toPrompt)
-				.edge(triage, refunds, ticket -> ticket.is(Category.REFUND), TriagedTicket::toPrompt)
+				.conditionalEdge(triage, refunds, ticket -> ticket.is(Category.REFUND))
 				.edge(triage, technical, ticket -> ticket.is(Category.TECHNICAL), TriagedTicket::toPrompt)
 				.transformingEdge(triage, general, TriagedTicket::toPrompt)
 				.transformingEdge(orders, g.end, text -> new SupportReply("orders", text))
