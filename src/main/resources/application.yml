@@ -9,6 +9,20 @@ spring:
       chat: anthropic    # the "ollama" profile replaces it
       embedding: none
       decision: none
+    mcp:
+      server:
+        enabled: false
+        annotation-scanner:
+          enabled: false
+      client:
+        enabled: false    # true once the catalog is running
+        annotation-scanner:
+          enabled: false
+        streamable-http:
+          connections:
+            catalog:
+              url: ${CATALOG_URL:http://localhost:8082}
+              protocol: modern
     anthropic:
       # The API key is read from the ANTHROPIC_API_KEY environment variable.
       chat:

@@ -1,0 +1,40 @@
+spring:
+  main:
+    banner-mode: off
+  ai:
+    model:
+      chat: none    # data only: no model, no key
+      embedding: none
+      decision: none
+    mcp:
+      client:
+        enabled: false
+        annotation-scanner:
+          enabled: false
+      server:
+        name: acme-catalog
+        protocol: modern    # the 2026-07-28 revision of MCP: no handshake, no sessions
+        instructions: The products of Acme Store, with prices, stock and manuals.
+        modern:
+          list-ttl: 1m      # clients may keep the list of tools for that long,
+          list-cache-scope: public    # and share it between users: it is the same for all
+        capabilities:       # MCP servers can also offer these
+          resource: false
+          prompt: false
+          completion: false
+
+server:
+  port: 8082
+
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+
+logging:
+  level:
+    root: warn
+    org.springframework.ai.mcp: error    # warns about every kind of capability that is not there
+    io.modelcontextprotocol: error
+    com.example.catalog: info

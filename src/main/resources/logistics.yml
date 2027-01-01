@@ -2,6 +2,15 @@ spring:
   main:
     banner-mode: off
   ai:
+    mcp:
+      server:
+        enabled: false
+        annotation-scanner:
+          enabled: false
+      client:
+        enabled: false
+        annotation-scanner:
+          enabled: false
     anthropic:
       chat:
         model: ${ANTHROPIC_MODEL:claude-opus-5-6}

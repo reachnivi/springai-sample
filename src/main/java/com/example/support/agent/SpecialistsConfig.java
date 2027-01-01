@@ -11,6 +11,7 @@ import org.springframework.ai.agent.chatclient.ChatClientAgent;
 import org.springframework.ai.agent.tools.AgentTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -51,17 +52,27 @@ public class SpecialistsConfig {
 				For parcels in transit, ask logistics if you can.""", tools);
 	}
 
+	/**
+	 * @param catalog the tools of the product team's MCP server, if this application is
+	 * connected to it
+	 */
 	@Bean
-	public Agent<String, String> technicalAgent(ChatModel chatModel) {
+	public Agent<String, String> technicalAgent(ChatModel chatModel,
+			ObjectProvider<SyncMcpToolCallbackProvider> catalog) {
 		return specialist(chatModel, "technical", "Helps to set up, use and troubleshoot products", """
 				You help customers set up, use and troubleshoot products. Give the most likely fix first. \
-				If it sounds dangerous (smoke, sparks, burning smell), tell them to unplug it and stop using it.""");
+				If it sounds dangerous (smoke, sparks, burning smell), tell them to unplug it and stop using it. \
+				Otherwise look the product up in the catalog and go by its manual, if you can.""",
+				catalog.stream().toArray());
 	}
 
 	@Bean
-	public Agent<String, String> generalAgent(ChatModel chatModel) {
-		return specialist(chatModel, "general", "Answers general questions about the shop",
-				"You answer general questions about the shop.");
+	public Agent<String, String> generalAgent(ChatModel chatModel,
+			ObjectProvider<SyncMcpToolCallbackProvider> catalog) {
+		return specialist(chatModel, "general", "Answers questions about the shop, its products, prices and stock", """
+				You answer general questions about the shop and its products. Look products, prices and stock up in \
+				the catalog first, if you can, and never name a product that you did not find there.""",
+				catalog.stream().toArray());
 	}
 
 	/**

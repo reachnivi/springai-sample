@@ -51,6 +51,18 @@ evaluation:
       mentions: transit
       requirement: The answer contains advice on how to pair the keyboard.
 
+    # These need the catalog: start it, and add --spring.ai.mcp.client.enabled=true
+    - id: keyboard-manual
+      message: How do I pair my wireless keyboard?
+      handled-by: technical
+      tools: catalog_productManual
+      mentions: Fn
+    - id: stock
+      message: Do you have desk lamps in stock?
+      handled-by: general
+      tools: catalog_searchProducts
+      requirement: The answer says that the desk lamp is out of stock at the moment.
+
 support:
   cli:
     enabled: false
