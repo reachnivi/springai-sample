@@ -1,4 +1,6 @@
 spring:
+  application:
+    name: support-desk
   main:
     banner-mode: off
     web-application-type: none   # a terminal app, not a server
@@ -23,6 +25,15 @@ support:
     max-tool-calls: 20     # per message, all agents together
   checkpoints:
     dir: .checkpoints
+  tracing:
+    include-content: false    # prompts and answers are customer data; the "langfuse" profile adds them
+
+# Traces leave the application with the "langfuse" profile only, metrics and logs never
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
 
 logging:
   level:

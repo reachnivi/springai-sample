@@ -1,0 +1,28 @@
+# Sends a trace of every run to Langfuse. Switch it on with the "langfuse" profile,
+# together with others if you like: SPRING_PROFILES_ACTIVE=ollama,langfuse
+#
+# The defaults belong to langfuse/compose.yaml. For another Langfuse, set LANGFUSE_URL, and
+# LANGFUSE_AUTH to the output of: echo -n "<public key>:<secret key>" | base64
+langfuse:
+  url: ${LANGFUSE_URL:http://localhost:3000}
+  auth: ${LANGFUSE_AUTH:cGstbGYtbG9jYWw6c2stbGYtbG9jYWw=}
+
+management:
+  observations:
+    enable:
+      http.client.requests: false    # every model call already has a span
+  tracing:
+    sampling:
+      probability: 1.0    # every run, not one in ten
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${langfuse.url}/api/public/otel/v1/traces
+          headers:
+            Authorization: Basic ${langfuse.auth}
+            x-langfuse-ingestion-version: "4"
+
+support:
+  tracing:
+    include-content: true

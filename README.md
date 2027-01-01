@@ -6,7 +6,7 @@ about 20 lines of agent code and grows, one branch at a time, into a multi-agent
 human approval, crash recovery, tools and agents in other processes, traces in Langfuse, and an evaluation that
 tells you how good it is.
 
-> **You are on step 11.** Read [docs/11-a2a.md](docs/11-a2a.md) for this step.
+> **You are on step 12.** Read [docs/12-tracing.md](docs/12-tracing.md) for this step.
 
 ## The path
 

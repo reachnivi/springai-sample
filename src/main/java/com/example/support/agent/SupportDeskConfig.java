@@ -10,6 +10,7 @@ import com.example.support.ticket.Triage;
 import com.example.support.ticket.Triage.Category;
 import com.example.support.ticket.TriagedTicket;
 import com.example.support.trace.ConsoleTrace;
+import com.example.support.tracing.AgentTracing;
 
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.checkpoint.CheckpointFeature;
@@ -38,7 +39,8 @@ public class SupportDeskConfig {
 	public Agent<Ticket, SupportReply> supportDesk(Agent<Ticket, Triage> triageAgent, Agent<String, String> ordersAgent,
 			Agent<TriagedTicket, String> refundsAgent, Agent<String, String> technicalAgent,
 			Agent<String, String> generalAgent, Agent<String, String> supervisorAgent, SessionFeature memory,
-			CheckpointFeature checkpoints, Guardrails guardrails, AgentMetrics metrics, ConsoleTrace trace) {
+			CheckpointFeature checkpoints, Guardrails guardrails, AgentMetrics metrics, AgentTracing tracing,
+			ConsoleTrace trace) {
 
 		// A node with an action of its own, because it keeps the ticket next to the triage
 		Node<Ticket, TriagedTicket> triage = AgentNodes.builder("triage")
@@ -92,6 +94,7 @@ public class SupportDeskConfig {
 			.enable(checkpoints)
 			.enable(guardrails)
 			.enable(metrics)
+			.enable(tracing)
 			.listener(trace)
 			.build();
 	}

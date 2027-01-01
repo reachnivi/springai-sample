@@ -13,6 +13,12 @@ server:
 logistics:
   url: http://localhost:${server.port}    # as seen by the callers
 
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+
 logging:
   level:
     root: warn

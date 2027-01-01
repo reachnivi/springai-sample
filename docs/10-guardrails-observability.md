@@ -40,7 +40,7 @@ agents, which call the model. Square boxes are plain code. The graph itself is t
 |---|---|---|
 | New | [`Guardrails`](../src/main/java/com/example/support/guard/Guardrails.java) | A `Feature` with two interceptors for tool calls. The checks trust the ticket, never the model's words |
 | New | [`CardNumbers`](../src/main/java/com/example/support/guard/CardNumbers.java) | Finds and removes payment card numbers |
-| New | [`AgentMetrics`](../src/main/java/com/example/support/metrics/AgentMetrics.java), [`MetricsConfig`](../src/main/java/com/example/support/metrics/MetricsConfig.java) | Measure model and tool calls per agent with Micrometer |
+| New | [`AgentMetrics`](../src/main/java/com/example/support/metrics/AgentMetrics.java), `MetricsConfig` (gone since step 12, where Spring Boot does its job) | Measure model and tool calls per agent with Micrometer |
 | New | [`GuardrailsTests`](../src/test/java/com/example/support/GuardrailsTests.java) | The model is scripted to **misbehave**, and the data stays private anyway |
 | Changed | [`Ticket`](../src/main/java/com/example/support/ticket/Ticket.java) | Redacts its message when it is created |
 | Changed | [`SupportDeskConfig`](../src/main/java/com/example/support/agent/SupportDeskConfig.java) | `.enable(guardrails).enable(metrics)` on the top-level agent covers nested agents too |

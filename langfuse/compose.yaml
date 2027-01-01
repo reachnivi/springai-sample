@@ -1,0 +1,86 @@
+# Langfuse on your own machine, for learning. See docs/12-tracing.md.
+#
+#   docker compose -f langfuse/compose.yaml up -d
+#
+# The keys and passwords in this file are public. That is fine here, because only this
+# machine can reach Langfuse (127.0.0.1). Never deploy it like this.
+name: springai-sample-langfuse
+
+x-langfuse: &langfuse
+  DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: clickhouse
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_CONNECTION_STRING: redis://redis:6379
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: us-east-1
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://storage:9000
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: langfuse-local
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  NEXTAUTH_URL: http://localhost:3000
+  NEXTAUTH_SECRET: local-only
+  SALT: local-only
+  ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+  TELEMETRY_ENABLED: "false"
+
+services:
+  web:
+    image: langfuse/langfuse:4.108.0
+    depends_on: &ready
+      postgres: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      storage-init: { condition: service_completed_successfully }
+    ports: [ "127.0.0.1:3000:3000" ]
+    environment:
+      <<: *langfuse
+      HOSTNAME: 0.0.0.0
+      # Creates the project, its keys and a user at the first start
+      LANGFUSE_INIT_ORG_ID: acme
+      LANGFUSE_INIT_ORG_NAME: Acme Store
+      LANGFUSE_INIT_PROJECT_ID: support-desk
+      LANGFUSE_INIT_PROJECT_NAME: Support desk
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-local
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-local
+      LANGFUSE_INIT_USER_EMAIL: dev@example.com
+      LANGFUSE_INIT_USER_NAME: Dev
+      LANGFUSE_INIT_USER_PASSWORD: langfuse-local
+
+  worker:    # moves the traces from the queue to ClickHouse
+    image: langfuse/langfuse-worker:4.108.0
+    depends_on: *ready
+    environment: *langfuse
+
+  postgres:    # users, projects, settings
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: postgres }
+    volumes: [ "postgres:/var/lib/postgresql/data" ]
+    healthcheck: { test: pg_isready -U postgres, interval: 3s, retries: 20 }
+
+  clickhouse:    # traces and scores
+    image: clickhouse/clickhouse-server:26.3-alpine
+    environment: { CLICKHOUSE_USER: clickhouse, CLICKHOUSE_PASSWORD: clickhouse }
+    volumes: [ "clickhouse:/var/lib/clickhouse" ]
+    healthcheck: { test: "wget -qO- http://127.0.0.1:8123/ping", interval: 3s, retries: 20 }
+
+  redis:    # queue
+    image: redis:7-alpine
+    command: redis-server --maxmemory-policy noeviction
+    healthcheck: { test: redis-cli ping, interval: 3s, retries: 20 }
+
+  storage:    # incoming events, S3 compatible
+    image: rustfs/rustfs:1.0.7
+    environment: { RUSTFS_ACCESS_KEY: langfuse, RUSTFS_SECRET_KEY: langfuse-local }
+    volumes: [ "storage:/data" ]
+
+  storage-init:    # creates the bucket, which Langfuse expects to exist
+    image: rustfs/rustfs:1.0.7
+    depends_on: [ storage ]
+    entrypoint: >-
+      curl -sS --fail --retry 30 --retry-delay 1 --retry-all-errors -X PUT
+      --aws-sigv4 aws:amz:us-east-1:s3 --user langfuse:langfuse-local http://storage:9000/langfuse
+
+volumes: { postgres: {}, clickhouse: {}, storage: {} }
