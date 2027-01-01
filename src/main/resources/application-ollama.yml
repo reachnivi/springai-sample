@@ -1,0 +1,18 @@
+# Runs the agents on your own machine: no API key, no cost, and no data leaves it.
+# Switch it on with the "ollama" profile.
+spring:
+  ai:
+    model:
+      chat: ollama
+    retry:
+      max-attempts: 0    # say at once that Ollama is not running, instead of trying for minutes
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        model: ${OLLAMA_MODEL:qwen3:8b}    # must support tools
+        num-ctx: 16384    # Ollama's default can be 4096, and it silently drops what does not fit
+        think: false      # several times faster, and steadier JSON from a small model
+
+logging:
+  level:
+    org.springframework.ai.retry: error    # the app prints the reason in one line

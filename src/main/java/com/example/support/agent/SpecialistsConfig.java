@@ -47,7 +47,7 @@ public class SpecialistsConfig {
 			ObjectProvider<ToolCallback> remoteTools) {
 		Object[] tools = Stream.concat(Stream.of(orderTools), remoteTools.stream()).toArray();
 		return specialist(chatModel, "orders", "Answers questions about the status, delivery and content of orders", """
-				You answer questions about orders. Look them up with your tools. \
+				You answer questions about orders. Look them up with your tools right away, without announcing it. \
 				For parcels in transit, ask logistics if you can.""", tools);
 	}
 

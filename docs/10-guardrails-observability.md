@@ -7,12 +7,62 @@ did, how long it took and what it cost).
 
 Two cross-cutting features, switched on in one place for every agent of the desk.
 
+```mermaid
+flowchart LR
+    cli["SupportCli<br/>/stats"] --> ticket["Ticket<br/>card numbers removed"]
+    ticket --> desk
+    subgraph desk["supportDesk + Guardrails + AgentMetrics"]
+        agents(["any agent, however<br/>deeply nested"])
+        agents -- "tool call" --> limit["call limit"]
+        limit --> owner["whose data?"]
+        agents -- "model call" --> timer["time and tokens"]
+    end
+    owner --> tools[["OrderTools,<br/>CustomerTools"]]
+    timer --> model[("Model")]
+    limit -. "refused" .-> agents
+    owner -. "refused" .-> agents
+    timer -. "counts" .-> registry[("MeterRegistry")]
+    registry -.-> cli
+    class limit,owner,timer,registry new
+    class cli,ticket changed
+    class agents,tools,model same
+    classDef new fill:#d4f4dd,stroke:#1a7f37,stroke-width:3px,color:#0b3d1c
+    classDef changed fill:#fff3c4,stroke:#bf8700,stroke-width:2px,stroke-dasharray:6 3,color:#4d3800
+    classDef same fill:#eef1f4,stroke:#8c959f,color:#24292f
 ```
-Ticket created ─▶ card numbers removed
-                        │
-     any agent ─▶ tool call ─▶ [metrics] ─▶ [call limit] ─▶ [whose data?] ─▶ tool
-     any agent ─▶ model call ─▶ [metrics] ─▶ model
+
+**Green** is new in this step, **yellow with a dashed border** is changed, grey was there before. Rounded boxes are
+agents, which call the model. Square boxes are plain code. The graph itself is the same as in step 09. Tool calls are timed too.
+
+## What is added
+
+| | File | What it does |
+|---|---|---|
+| New | [`Guardrails`](../src/main/java/com/example/support/guard/Guardrails.java) | A `Feature` with two interceptors for tool calls. The checks trust the ticket, never the model's words |
+| New | [`CardNumbers`](../src/main/java/com/example/support/guard/CardNumbers.java) | Finds and removes payment card numbers |
+| New | [`AgentMetrics`](../src/main/java/com/example/support/metrics/AgentMetrics.java), [`MetricsConfig`](../src/main/java/com/example/support/metrics/MetricsConfig.java) | Measure model and tool calls per agent with Micrometer |
+| New | [`GuardrailsTests`](../src/test/java/com/example/support/GuardrailsTests.java) | The model is scripted to **misbehave**, and the data stays private anyway |
+| Changed | [`Ticket`](../src/main/java/com/example/support/ticket/Ticket.java) | Redacts its message when it is created |
+| Changed | [`SupportDeskConfig`](../src/main/java/com/example/support/agent/SupportDeskConfig.java) | `.enable(guardrails).enable(metrics)` on the top-level agent covers nested agents too |
+| Changed | [`SupportCli`](../src/main/java/com/example/support/cli/SupportCli.java) | New command `/stats` |
+
+## How it works
+
+An **interceptor** sits between the agent and the tool, and decides whether the call goes through:
+
+```java
+private String protectOtherCustomers(Joinpoint call, String tool, String arguments, ExecutionContext context) {
+    // ... reads the orderId that the model chose, and compares its owner with the ticket
+    if (!own) {
+        return "This customer has no order " + orderId;   // the tool never runs
+    }
+    return call.proceed(tool, arguments, context);        // the tool runs
+}
 ```
+
+A refusal goes back to the model as if it were the tool's result, so it can still write a polite answer. A model that
+keeps calling tools anyway has its run stopped. `AgentMetrics` works the same way, but only measures around
+`proceed`.
 
 ## Why
 
@@ -31,14 +81,7 @@ such layers:
 Observability is the other half. A multi-agent run is hard to reason about from its final answer: you need to see
 which agent was slow, which one burns the tokens, and how often a tool is called.
 
-## Where to look
-
-| File | What to notice |
-|---|---|
-| `Guardrails` | A `Feature` bundles interceptors for reuse. The checks trust the ticket, never the model's words |
-| [`AgentMetrics`](../src/main/java/com/example/support/metrics/AgentMetrics.java) | Measures around model and tool calls with Micrometer |
-| [`SupportDeskConfig`](../src/main/java/com/example/support/agent/SupportDeskConfig.java) | `.enable(guardrails).enable(metrics)` on the top-level agent covers nested agents too |
-| [`GuardrailsTests`](../src/test/java/com/example/support/GuardrailsTests.java) | The model is scripted to **misbehave**, and the data stays private anyway |
+## Good to know
 
 The extension points, side by side:
 
