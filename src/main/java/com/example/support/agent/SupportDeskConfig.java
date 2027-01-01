@@ -27,7 +27,7 @@ public class SupportDeskConfig {
 	@Bean
 	public Agent<Ticket, SupportReply> supportDesk(Agent<Ticket, Triage> triageAgent, Agent<String, String> ordersAgent,
 			Agent<TriagedTicket, String> refundsAgent, Agent<String, String> technicalAgent,
-			Agent<String, String> generalAgent, ConsoleTrace trace) {
+			Agent<String, String> generalAgent, Agent<String, String> supervisorAgent, ConsoleTrace trace) {
 
 		// A node with an action of its own, because it keeps the ticket next to the triage
 		Node<Ticket, TriagedTicket> triage = AgentNodes.builder("triage")
@@ -40,6 +40,7 @@ public class SupportDeskConfig {
 		Node<TriagedTicket, String> refunds = AgentNodes.subAgent("refunds", refundsAgent, ISOLATED);
 		Node<String, String> technical = AgentNodes.subAgent("technical", technicalAgent, ISOLATED);
 		Node<String, String> general = AgentNodes.subAgent("general", generalAgent, ISOLATED);
+		Node<String, String> supervisor = AgentNodes.subAgent("supervisor", supervisorAgent, ISOLATED);
 
 		Graph<Ticket, SupportReply> graph = Graph.builder()
 			.inputType(Ticket.class)
@@ -49,10 +50,12 @@ public class SupportDeskConfig {
 				.edge(triage, orders, ticket -> ticket.is(Category.ORDER), TriagedTicket::toPrompt)
 				.conditionalEdge(triage, refunds, ticket -> ticket.is(Category.REFUND))
 				.edge(triage, technical, ticket -> ticket.is(Category.TECHNICAL), TriagedTicket::toPrompt)
+				.edge(triage, supervisor, ticket -> ticket.is(Category.MIXED), TriagedTicket::toPrompt)
 				.transformingEdge(triage, general, TriagedTicket::toPrompt)
 				.transformingEdge(orders, g.end, text -> new SupportReply("orders", text))
 				.transformingEdge(refunds, g.end, text -> new SupportReply("refunds", text))
 				.transformingEdge(technical, g.end, text -> new SupportReply("technical", text))
+				.transformingEdge(supervisor, g.end, text -> new SupportReply("supervisor", text))
 				.transformingEdge(general, g.end, text -> new SupportReply("general", text)));
 
 		// The listener sees the events of the whole run, nested agents included

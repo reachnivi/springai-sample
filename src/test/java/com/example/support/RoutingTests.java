@@ -22,7 +22,8 @@ class RoutingTests {
 	private Agent<Ticket, SupportReply> supportDesk;
 
 	@ParameterizedTest
-	@CsvSource({ "ORDER, orders", "TECHNICAL, technical", "GENERAL, general" })
+	@CsvSource({ "ORDER, orders", "TECHNICAL, technical", "GENERAL, general",
+			"MIXED, supervisor" })
 	void triagePicksTheSpecialist(String category, String specialist) {
 		this.model.reply(triage(category)).reply("Done.");
 

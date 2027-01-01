@@ -6,6 +6,7 @@ import com.example.support.ticket.Triage;
 
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.chatclient.ChatClientAgent;
+import org.springframework.ai.agent.tools.AgentTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.context.annotation.Bean;
@@ -36,26 +37,56 @@ public class SpecialistsConfig {
 
 	@Bean
 	public Agent<String, String> ordersAgent(ChatModel chatModel, OrderTools orderTools) {
-		return specialist(chatModel, "You answer questions about orders. Look them up with your tools." + STYLE,
-				orderTools);
+		return specialist(chatModel, "orders", "Answers questions about the status, delivery and content of orders",
+				"You answer questions about orders. Look them up with your tools.", orderTools);
 	}
 
 	@Bean
 	public Agent<String, String> technicalAgent(ChatModel chatModel) {
-		return specialist(chatModel, """
+		return specialist(chatModel, "technical", "Helps to set up, use and troubleshoot products", """
 				You help customers set up, use and troubleshoot products. Give the most likely fix first. \
-				If it sounds dangerous (smoke, sparks, burning smell), tell them to unplug it and stop using it.\
-				""" + STYLE);
+				If it sounds dangerous (smoke, sparks, burning smell), tell them to unplug it and stop using it.""");
 	}
 
 	@Bean
 	public Agent<String, String> generalAgent(ChatModel chatModel) {
-		return specialist(chatModel, "You answer general questions about the shop." + STYLE);
+		return specialist(chatModel, "general", "Answers general questions about the shop",
+				"You answer general questions about the shop.");
 	}
 
-	private static Agent<String, String> specialist(ChatModel chatModel, String systemPrompt, Object... tools) {
-		return ChatClientAgent
-			.of(ChatClient.builder(chatModel).defaultSystem(systemPrompt).defaultTools(tools).build());
+	/**
+	 * Here the model is in charge: it reads the message, decides which specialists to call,
+	 * in which order and with which question, and merges their answers. To the model, each
+	 * specialist is just another tool.
+	 */
+	@Bean
+	public Agent<String, String> supervisorAgent(ChatModel chatModel, Agent<String, String> ordersAgent,
+			Agent<String, String> technicalAgent, Agent<String, String> generalAgent) {
+		ChatClient chatClient = ChatClient.builder(chatModel).defaultSystem("""
+				You lead the support team of Acme Store. The customer asks for several things at once. \
+				Split the message into separate questions, give each to the right specialist, and merge their \
+				answers into one reply of at most six short sentences of plain text. \
+				Specialists see only what you send them: include the order number and every relevant detail. \
+				Do not answer from your own knowledge.
+				Nobody on your team can grant refunds. If the customer wants one, ask them to send a separate \
+				message with the order number.""")
+			.defaultToolCallbacks(AgentTools.asToolCallback(ordersAgent), AgentTools.asToolCallback(technicalAgent),
+					AgentTools.asToolCallback(generalAgent))
+			.build();
+		return ChatClientAgent.of(chatClient);
+	}
+
+	/**
+	 * The name and description are for other agents: they become those of the tool when
+	 * the specialist is used as one.
+	 */
+	private static Agent<String, String> specialist(ChatModel chatModel, String name, String description,
+			String systemPrompt, Object... tools) {
+		ChatClient chatClient = ChatClient.builder(chatModel)
+			.defaultSystem(systemPrompt + STYLE)
+			.defaultTools(tools)
+			.build();
+		return ChatClientAgent.builder(chatClient).name(name).description(description).build();
 	}
 
 }
