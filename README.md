@@ -5,7 +5,7 @@ A customer-support desk for a fictional shop, built with
 about 20 lines of agent code and grows, one branch at a time, into a multi-agent system with memory,
 human approval, crash recovery and a remote agent.
 
-> **You are on step 09.** Read [docs/09-human-in-the-loop.md](docs/09-human-in-the-loop.md) for this step.
+> **You are on step 10.** Read [docs/10-guardrails-observability.md](docs/10-guardrails-observability.md) for this step.
 
 ## The path
 

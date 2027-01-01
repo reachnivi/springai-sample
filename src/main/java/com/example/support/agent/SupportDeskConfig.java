@@ -2,6 +2,8 @@ package com.example.support.agent;
 
 import java.util.List;
 
+import com.example.support.guard.Guardrails;
+import com.example.support.metrics.AgentMetrics;
 import com.example.support.ticket.SupportReply;
 import com.example.support.ticket.Ticket;
 import com.example.support.ticket.Triage;
@@ -13,7 +15,6 @@ import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.checkpoint.CheckpointFeature;
 import org.springframework.ai.agent.graph.GraphAgent;
 import org.springframework.ai.agent.graph.builtins.AgentNodes;
-import org.springframework.ai.agent.serialization.SerializableStorage.Key;
 import org.springframework.ai.agent.session.SessionFeature;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -22,6 +23,7 @@ import org.springframework.ai.graph.Node;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import static com.example.support.guard.Guardrails.TICKET;
 import static org.springframework.ai.agent.ExecutionContextPropagation.FORKED;
 import static org.springframework.ai.agent.ExecutionContextPropagation.ISOLATED;
 
@@ -32,13 +34,11 @@ import static org.springframework.ai.agent.ExecutionContextPropagation.ISOLATED;
 @Configuration
 public class SupportDeskConfig {
 
-	private static final Key<Ticket> TICKET = Key.of("ticket", Ticket.class);
-
 	@Bean
 	public Agent<Ticket, SupportReply> supportDesk(Agent<Ticket, Triage> triageAgent, Agent<String, String> ordersAgent,
 			Agent<TriagedTicket, String> refundsAgent, Agent<String, String> technicalAgent,
 			Agent<String, String> generalAgent, Agent<String, String> supervisorAgent, SessionFeature memory,
-			CheckpointFeature checkpoints, ConsoleTrace trace) {
+			CheckpointFeature checkpoints, Guardrails guardrails, AgentMetrics metrics, ConsoleTrace trace) {
 
 		// A node with an action of its own, because it keeps the ticket next to the triage
 		Node<Ticket, TriagedTicket> triage = AgentNodes.builder("triage")
@@ -90,6 +90,8 @@ public class SupportDeskConfig {
 			.name("support-desk")
 			.enable(memory)
 			.enable(checkpoints)
+			.enable(guardrails)
+			.enable(metrics)
 			.listener(trace)
 			.build();
 	}

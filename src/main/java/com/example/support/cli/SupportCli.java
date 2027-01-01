@@ -1,13 +1,18 @@
 package com.example.support.cli;
 
+import java.util.Comparator;
 import java.util.Scanner;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
+import com.example.support.metrics.AgentMetrics;
 import com.example.support.refund.ManagerVerdict;
 import com.example.support.refund.RefundProposal;
 import com.example.support.ticket.SupportReply;
 import com.example.support.ticket.Ticket;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.AgentRunResult;
@@ -37,9 +42,12 @@ class SupportCli implements ApplicationRunner {
 			  /retry                     run the last message again, from where it failed
 			  /approve <session> <run>   approve a refund left for later
 			  /reject <session> <run>    reject it
+			  /stats                     show which agents use the time and the tokens
 			  exit""";
 
 	private final Agent<Ticket, SupportReply> supportDesk;
+
+	private final MeterRegistry metrics;
 
 	private final Scanner scanner = new Scanner(System.in);
 
@@ -47,8 +55,9 @@ class SupportCli implements ApplicationRunner {
 
 	private Runnable lastRun = () -> System.out.println("Nothing to retry.");
 
-	SupportCli(Agent<Ticket, SupportReply> supportDesk) {
+	SupportCli(Agent<Ticket, SupportReply> supportDesk, MeterRegistry metrics) {
 		this.supportDesk = supportDesk;
+		this.metrics = metrics;
 	}
 
 	@Override
@@ -72,6 +81,7 @@ class SupportCli implements ApplicationRunner {
 					System.out.println("New conversation.");
 				}
 				case "/retry" -> this.lastRun.run();
+				case "/stats" -> printStats();
 				case "/approve", "/reject" -> {
 					if (words.length == 3) {
 						answer(new RunIdentification(words[1], words[2]), words[0].equals("/approve"));
@@ -127,6 +137,18 @@ class SupportCli implements ApplicationRunner {
 			default -> System.out.printf("Left for later, even after a restart: /approve %s %s%n", run.sessionId(),
 					run.runId());
 		}
+	}
+
+	private void printStats() {
+		System.out.printf("%n%-36s %6s %8s %8s%n", "agent", "calls", "seconds", "tokens");
+		this.metrics.find(AgentMetrics.MODEL_CALLS).timers().stream()
+			.sorted(Comparator.comparing(timer -> timer.getId().getTag("agent")))
+			.forEach(timer -> {
+				String agent = timer.getId().getTag("agent");
+				Counter tokens = this.metrics.find(AgentMetrics.MODEL_TOKENS).tag("agent", agent).counter();
+				System.out.printf("%-36s %6d %8.1f %8.0f%n", agent, timer.count(), timer.totalTime(TimeUnit.SECONDS),
+						(tokens != null ? tokens.count() : 0));
+			});
 	}
 
 	private String prompt(String text) {
