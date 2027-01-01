@@ -1,0 +1,14 @@
+spring:
+  main:
+    banner-mode: off
+    web-application-type: none   # a terminal app, not a server
+  ai:
+    anthropic:
+      # The API key is read from the ANTHROPIC_API_KEY environment variable.
+      chat:
+        model: ${ANTHROPIC_MODEL:claude-opus-5-6}
+        max-tokens: 16000
+
+logging:
+  level:
+    root: warn

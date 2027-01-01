@@ -1,0 +1,62 @@
+package com.example.support.cli;
+
+import java.util.Scanner;
+
+import org.springframework.ai.agent.Agent;
+import org.springframework.ai.agent.AgentRunResult;
+import org.springframework.ai.agent.RunException;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+/**
+ * Talks to the agent from the terminal: one-shot when the application gets arguments, an
+ * interactive prompt otherwise.
+ */
+@Component
+@ConditionalOnProperty(name = "support.cli.enabled", matchIfMissing = true)
+class SupportCli implements ApplicationRunner {
+
+	private final Agent<String, String> supportAgent;
+
+	SupportCli(Agent<String, String> supportAgent) {
+		this.supportAgent = supportAgent;
+	}
+
+	@Override
+	public void run(ApplicationArguments args) {
+		if (!args.getNonOptionArgs().isEmpty()) {
+			ask(String.join(" ", args.getNonOptionArgs()));
+			return;
+		}
+		System.out.println("Acme Store support. Type a message, or 'exit'.");
+		Scanner scanner = new Scanner(System.in);
+		while (true) {
+			System.out.print("\nyou> ");
+			if (!scanner.hasNextLine()) {
+				return;
+			}
+			String line = scanner.nextLine().strip();
+			if (line.equalsIgnoreCase("exit")) {
+				return;
+			}
+			if (!line.isEmpty()) {
+				ask(line);
+			}
+		}
+	}
+
+	private void ask(String message) {
+		try {
+			AgentRunResult<String> result = this.supportAgent.result(message);
+			System.out.println("\nacme> " + result.output());
+			System.out.println("      [" + result.usage().getTotalTokens() + " tokens]");
+		}
+		catch (RunException ex) {
+			Throwable cause = (ex.getCause() != null ? ex.getCause() : ex);
+			System.out.println("\n[run failed] " + cause.getMessage());
+		}
+	}
+
+}
