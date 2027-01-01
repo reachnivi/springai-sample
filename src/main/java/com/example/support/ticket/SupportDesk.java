@@ -24,7 +24,7 @@ public class SupportDesk {
 		Triage triage = this.triageAgent.result(ticket).output();
 		System.out.println("  | " + triage);
 		String tone = switch (triage.sentiment()) {
-			case NEGATIVE -> "The customer is upset: acknowledge it first. ";
+			case NEGATIVE -> "The customer is upset. Look up the order before you reply, and show understanding. ";
 			case POSITIVE, NEUTRAL -> "";
 		};
 		return this.supportAgent.result(tone + "Customer message: " + ticket.message());
