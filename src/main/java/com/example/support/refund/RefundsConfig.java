@@ -1,8 +1,10 @@
 package com.example.support.refund;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Objects;
 
 import com.example.support.order.Order;
 import com.example.support.order.OrderRepository;
@@ -34,10 +36,14 @@ public class RefundsConfig {
 	/** Shared between the nodes of the graph, for what does not travel along the edges. */
 	private static final Key<RefundCase> CASE = Key.of("refund-case", RefundCase.class);
 
+	private static final Key<RefundProposal> PROPOSAL = Key.of("refund-proposal", RefundProposal.class);
+
 	@Bean
-	public Agent<TriagedTicket, String> refundsAgent(OrderRepository orders, Agent<RefundCase, Opinion> policyAnalyst,
-			Agent<RefundCase, Opinion> riskAnalyst, Agent<RefundCase, Opinion> loyaltyAnalyst,
-			Agent<Dossier, RefundDecision> refundDecider, Agent<ReplyBrief, String> replyWriter) {
+	public Agent<TriagedTicket, String> refundsAgent(OrderRepository orders, RefundLedger ledger,
+			@Value("${support.refunds.approval-limit}") BigDecimal approvalLimit,
+			Agent<RefundCase, Opinion> policyAnalyst, Agent<RefundCase, Opinion> riskAnalyst,
+			Agent<RefundCase, Opinion> loyaltyAnalyst, Agent<Dossier, RefundDecision> refundDecider,
+			Agent<ReplyBrief, String> replyWriter) {
 
 		// Plain code: looking up an order needs no model. It also checks who owns the order.
 		Node<TriagedTicket, RefundCase> openCase = AgentNodes.builder("open-case")
@@ -63,12 +69,43 @@ public class RefundsConfig {
 				SelectionPolicy.<Opinion>all(),
 				opinions -> new Assessment(opinions.get(0), opinions.get(1), opinions.get(2)), Assessment.class);
 
-		Node<Assessment, RefundDecision> decide = AgentNodes.builder("decide")
+		Node<Assessment, RefundProposal> decide = AgentNodes.builder("decide")
 			.inputType(Assessment.class)
-			.outputType(RefundDecision.class)
+			.outputType(RefundProposal.class)
 			.action((assessment, context) -> {
-				Dossier dossier = new Dossier(context.getStorage().get(CASE), assessment);
-				return refundDecider.nestedResult(dossier, context, "decide", ISOLATED).output();
+				RefundCase refundCase = context.getStorage().get(CASE);
+				RefundDecision decision = refundDecider
+					.nestedResult(new Dossier(refundCase, assessment), context, "decide", ISOLATED)
+					.output();
+				Order order = Objects.requireNonNull(refundCase.order());
+				RefundProposal proposal = new RefundProposal(order.id(), order.item(), order.total(), decision);
+				context.getStorage().set(PROPOSAL, proposal);
+				return proposal;
+			})
+			.build();
+
+		// Stops the run and hands the proposal to the caller. When the run is resumed, maybe
+		// days later in another process, the output of this node is the answer.
+		Node<RefundProposal, ManagerVerdict> approve = AgentNodes.interrupt("approve", RefundProposal.class,
+				ManagerVerdict.class, proposal -> proposal);
+
+		Node<ManagerVerdict, RefundDecision> applyVerdict = AgentNodes.builder("apply-verdict")
+			.inputType(ManagerVerdict.class)
+			.outputType(RefundDecision.class)
+			.action((verdict, context) -> verdict.approved() ? context.getStorage().get(PROPOSAL).decision()
+					: new RefundDecision(false, verdict.reason()))
+			.build();
+
+		// Money moves here, in code, once the decision is final
+		Node<RefundDecision, RefundDecision> settle = AgentNodes.builder("settle")
+			.inputType(RefundDecision.class)
+			.outputType(RefundDecision.class)
+			.action((decision, context) -> {
+				if (decision.approved()) {
+					ledger.issue(context.getRunId().runId(),
+							Objects.requireNonNull(context.getStorage().get(CASE).order()));
+				}
+				return decision;
 			})
 			.build();
 
@@ -89,7 +126,12 @@ public class RefundsConfig {
 						refundCase -> "I could not find that order in your account. Which order number is it about?")
 				.edge(openCase, analysts)
 				.edge(analysts, decide)
-				.edge(decide, reply)
+				.conditionalEdge(decide, approve,
+						proposal -> proposal.decision().approved() && proposal.amount().compareTo(approvalLimit) > 0)
+				.transformingEdge(decide, settle, RefundProposal::decision)
+				.edge(approve, applyVerdict)
+				.edge(applyVerdict, settle)
+				.edge(settle, reply)
 				.edge(reply, g.end));
 
 		return GraphAgent.builder(graph).name("refunds").build();

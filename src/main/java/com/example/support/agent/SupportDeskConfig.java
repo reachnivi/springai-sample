@@ -10,6 +10,7 @@ import com.example.support.ticket.TriagedTicket;
 import com.example.support.trace.ConsoleTrace;
 
 import org.springframework.ai.agent.Agent;
+import org.springframework.ai.agent.checkpoint.CheckpointFeature;
 import org.springframework.ai.agent.graph.GraphAgent;
 import org.springframework.ai.agent.graph.builtins.AgentNodes;
 import org.springframework.ai.agent.serialization.SerializableStorage.Key;
@@ -37,7 +38,7 @@ public class SupportDeskConfig {
 	public Agent<Ticket, SupportReply> supportDesk(Agent<Ticket, Triage> triageAgent, Agent<String, String> ordersAgent,
 			Agent<TriagedTicket, String> refundsAgent, Agent<String, String> technicalAgent,
 			Agent<String, String> generalAgent, Agent<String, String> supervisorAgent, SessionFeature memory,
-			ConsoleTrace trace) {
+			CheckpointFeature checkpoints, ConsoleTrace trace) {
 
 		// A node with an action of its own, because it keeps the ticket next to the triage
 		Node<Ticket, TriagedTicket> triage = AgentNodes.builder("triage")
@@ -85,7 +86,12 @@ public class SupportDeskConfig {
 				.edge(remember, g.end));
 
 		// The listener sees the events of the whole run, nested agents included
-		return GraphAgent.builder(graph).name("support-desk").enable(memory).listener(trace).build();
+		return GraphAgent.builder(graph)
+			.name("support-desk")
+			.enable(memory)
+			.enable(checkpoints)
+			.listener(trace)
+			.build();
 	}
 
 }

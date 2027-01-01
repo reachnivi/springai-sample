@@ -13,6 +13,10 @@ support:
   memory:
     max-turns: 20    # summarize once a conversation is longer than this
     keep-turns: 5    # the latest turns, kept word for word
+  refunds:
+    approval-limit: 100    # a manager approves refunds above this amount
+  checkpoints:
+    dir: .checkpoints
 
 logging:
   level:
