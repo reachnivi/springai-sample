@@ -8,7 +8,6 @@ import com.example.support.ticket.Triage;
 
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.chatclient.ChatClientAgent;
-import org.springframework.ai.agent.tools.AgentTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
@@ -48,7 +47,9 @@ public class SpecialistsConfig {
 	public Agent<String, String> ordersAgent(ChatModel chatModel, OrderTools orderTools,
 			ObjectProvider<ToolCallback> remoteTools) {
 		Object[] tools = Stream.concat(Stream.of(orderTools), remoteTools.stream()).toArray();
-		return specialist(chatModel, "orders", "Answers questions about the status, delivery and content of orders", """
+		return specialist(chatModel, "orders", """
+				Answers questions about the status, delivery and content of one order. Needs its number, and cannot \
+				list the orders of a customer""", """
 				You answer questions about orders. Look them up with your tools right away, without announcing it. \
 				For parcels in transit, ask logistics if you can.""", tools);
 	}
@@ -77,28 +78,6 @@ public class SpecialistsConfig {
 				the catalog first, if you can, and never name a product that you did not find there. Load the skill \
 				that fits, if there is one, and give all its steps, even if it takes more sentences.""",
 				with(supportSkills, catalog));
-	}
-
-	/**
-	 * Here the model is in charge: it reads the message, decides which specialists to call,
-	 * in which order and with which question, and merges their answers. To the model, each
-	 * specialist is just another tool.
-	 */
-	@Bean
-	public Agent<String, String> supervisorAgent(ChatModel chatModel, Agent<String, String> ordersAgent,
-			Agent<String, String> technicalAgent, Agent<String, String> generalAgent) {
-		ChatClient chatClient = ChatClient.builder(chatModel).defaultSystem("""
-				You lead the support team of Acme Store. The customer asks for several things at once. \
-				Split the message into separate questions, give each to the right specialist, and merge their \
-				answers into one reply of at most six short sentences of plain text. \
-				Specialists see only what you send them: include the order number and every relevant detail. \
-				Do not answer from your own knowledge.
-				Nobody on your team can grant refunds. If the customer wants one, ask them to send a separate \
-				message with the order number.""")
-			.defaultToolCallbacks(AgentTools.asToolCallback(ordersAgent), AgentTools.asToolCallback(technicalAgent),
-					AgentTools.asToolCallback(generalAgent))
-			.build();
-		return ChatClientAgent.of(chatClient);
 	}
 
 	private static Object[] with(ToolCallbackProvider skills, ObjectProvider<SyncMcpToolCallbackProvider> catalog) {

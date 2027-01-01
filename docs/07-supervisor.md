@@ -35,7 +35,7 @@ agents, which call the model. Square boxes are plain code. Solid arrows are chos
 
 | | File | What it does |
 |---|---|---|
-| Changed | [`SpecialistsConfig`](../src/main/java/com/example/support/agent/SpecialistsConfig.java) | New `supervisorAgent`. The specialists get a `name` and a `description`, by which the supervisor's model picks them |
+| Changed | [`SpecialistsConfig`](../src/main/java/com/example/support/agent/SpecialistsConfig.java) | New `supervisorAgent` (since step 16 in `SupervisorConfig`). The specialists get a `name` and a `description`, by which the supervisor's model picks them |
 | Changed | [`Triage`](../src/main/java/com/example/support/ticket/Triage.java) | New category `MIXED`, and its meaning for the model |
 | Changed | [`SupportDeskConfig`](../src/main/java/com/example/support/agent/SupportDeskConfig.java) | One more node, and an edge for `MIXED` |
 | New | [`SupervisorTests`](../src/test/java/com/example/support/SupervisorTests.java) | Scripts a supervisor that calls two specialists |
