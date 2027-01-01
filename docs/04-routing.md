@@ -7,12 +7,62 @@ hand over to a specialist).
 
 The support desk becomes a graph. Triage runs first, then exactly one of four specialists.
 
+```mermaid
+flowchart LR
+    you([You]) --> cli["SupportCli"]
+    cli -- "Ticket" --> triage
+    subgraph desk["supportDesk: GraphAgent"]
+        triage(["triage"]) -- "ORDER" --> orders(["orders"])
+        triage -- "REFUND" --> refunds(["refunds"])
+        triage -- "TECHNICAL" --> technical(["technical"])
+        triage -- "otherwise" --> general(["general"])
+    end
+    orders --> reply["SupportReply<br/>handledBy, message"]
+    refunds --> reply
+    technical --> reply
+    general --> reply
+    orders --> tools[["OrderTools"]]
+    refunds --> tools
+    class orders,refunds,technical,general,reply new
+    class triage,cli changed
+    class you,tools same
+    classDef new fill:#d4f4dd,stroke:#1a7f37,stroke-width:3px,color:#0b3d1c
+    classDef changed fill:#fff3c4,stroke:#bf8700,stroke-width:2px,stroke-dasharray:6 3,color:#4d3800
+    classDef same fill:#eef1f4,stroke:#8c959f,color:#24292f
 ```
-                         ┌─ ORDER ─────▶ orders ────┐
-Ticket ─▶ triage ────────┼─ REFUND ────▶ refunds ───┼─▶ SupportReply
-       (Triage record)   ├─ TECHNICAL ─▶ technical ─┤
-                         └─ otherwise ─▶ general ───┘
-```
+
+**Green** is new in this step, **yellow with a dashed border** is changed, grey was there before. Rounded boxes are
+agents, which call the model. Square boxes are plain code.
+
+## What is added
+
+| | File | What it does |
+|---|---|---|
+| New | [`SupportDeskConfig`](../src/main/java/com/example/support/agent/SupportDeskConfig.java) | The graph: nodes, and edges with conditions. The compiler checks that connected nodes have matching types |
+| New | [`SpecialistsConfig`](../src/main/java/com/example/support/agent/SpecialistsConfig.java) | Triage and the four specialists. One job, one short prompt and a minimal tool set each |
+| New | [`TriagedTicket`](../src/main/java/com/example/support/ticket/TriagedTicket.java), [`SupportReply`](../src/main/java/com/example/support/ticket/SupportReply.java) | What travels along the edges |
+| New | [`refund-policy.md`](../src/main/resources/refund-policy.md) | The rules that `refunds` applies, as part of its prompt |
+| New | [`RoutingTests`](../src/test/java/com/example/support/RoutingTests.java) | Covers every route without a real model |
+| Changed | [`ConsoleTrace`](../src/main/java/com/example/support/trace/ConsoleTrace.java) | Also prints the nodes of the graph |
+| Removed | `SupportDesk`, `SupportAgentConfig` | The graph replaces the hand-written glue, and the specialists replace the generalist |
+
+## How it works
+
+1. Each agent becomes a **node**. The name is what you see in the trace:
+
+   ```java
+   Node<String, String> orders = AgentNodes.subAgent("orders", ordersAgent, ISOLATED);
+   ```
+
+2. **Edges** connect the nodes. This one is followed if triage said `ORDER`, and turns the `TriagedTicket` into the
+   text that the specialist reads:
+
+   ```java
+   .edge(triage, orders, ticket -> ticket.is(Category.ORDER), TriagedTicket::toPrompt)
+   ```
+
+3. Edges are tried in order, and the first match wins. The last one has no condition, so nothing gets stuck.
+4. `GraphAgent.builder(graph)` turns the graph into an `Agent<Ticket, SupportReply>`.
 
 ## Why
 
@@ -22,13 +72,7 @@ Ticket ─▶ triage ────────┼─ REFUND ────▶ refun
 - **One run.** One run id, one token count and one trace for the whole desk, which hand-written glue did not give
   you. Steps 08 and 09 depend on that.
 
-## Where to look
-
-| File | What to notice |
-|---|---|
-| [`SupportDeskConfig`](../src/main/java/com/example/support/agent/SupportDeskConfig.java) | `edge(from, to, condition, transformer)`. The compiler checks that connected nodes have matching types |
-| [`SpecialistsConfig`](../src/main/java/com/example/support/agent/SpecialistsConfig.java) | One job, one short prompt and a minimal tool set per agent |
-| [`RoutingTests`](../src/test/java/com/example/support/RoutingTests.java) | Every route is covered without a real model |
+## Good to know
 
 `GraphAgent` is itself an `Agent<Ticket, SupportReply>`, so the command line barely changed.
 
