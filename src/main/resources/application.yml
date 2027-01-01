@@ -3,6 +3,10 @@ spring:
     banner-mode: off
     web-application-type: none   # a terminal app, not a server
   ai:
+    model:
+      chat: anthropic    # the "ollama" profile replaces it
+      embedding: none
+      decision: none
     anthropic:
       # The API key is read from the ANTHROPIC_API_KEY environment variable.
       chat:

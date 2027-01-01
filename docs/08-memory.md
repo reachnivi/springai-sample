@@ -7,12 +7,47 @@ what to forget, is the real work.
 
 Follow-up questions work. The desk loads the conversation before a run and stores the new messages after it.
 
+```mermaid
+flowchart TB
+    cli["SupportCli<br/>session id"] --> triage
+    subgraph desk["supportDesk + SessionFeature"]
+        triage(["triage<br/>forked"]) --> forked(["orders, technical,<br/>general, supervisor<br/>forked"])
+        triage --> refunds(["refunds<br/>isolated"])
+        forked --> remember["remember<br/>adds what was really said"]
+        refunds --> remember
+    end
+    store[("Session store<br/>in memory")] -- "load before the run" --> triage
+    remember -- "save after the run" --> store
+    store <-. "over 20 turns:<br/>older ones become<br/>a summary" .-> compact(["summarizer"])
+    class remember,store,compact new
+    class cli,triage,forked changed
+    class refunds same
+    classDef new fill:#d4f4dd,stroke:#1a7f37,stroke-width:3px,color:#0b3d1c
+    classDef changed fill:#fff3c4,stroke:#bf8700,stroke-width:2px,stroke-dasharray:6 3,color:#4d3800
+    classDef same fill:#eef1f4,stroke:#8c959f,color:#24292f
 ```
-               ┌──────────────── session store ◀───────────────┐
-               ▼ load                                    store │
-Ticket ─▶ [ triage ─▶ one of the specialists ─▶ remember ] ────┘
-              └── fork ──┴── fork                └─ adds what was really said
-```
+
+**Green** is new in this step, **yellow with a dashed border** is changed, grey was there before. Rounded boxes are
+agents, which call the model. Square boxes are plain code.
+
+## What is added
+
+| | File | What it does |
+|---|---|---|
+| New | [`MemoryConfig`](../src/main/java/com/example/support/memory/MemoryConfig.java) | The session store, and a `SessionFeature` with a compaction trigger and strategy |
+| New | [`MemoryTests`](../src/test/java/com/example/support/MemoryTests.java) | Follow-ups, separate sessions, and compaction |
+| Changed | [`SupportDeskConfig`](../src/main/java/com/example/support/agent/SupportDeskConfig.java) | `.enable(memory)` on the top-level agent only, `FORKED` instead of `ISOLATED`, and the `remember` node |
+| Changed | [`SupportCli`](../src/main/java/com/example/support/cli/SupportCli.java) | Keeps a session id, and starts a new one on `/new` |
+| Changed | [`application.yml`](../src/main/resources/application.yml), `pom.xml` | `support.memory.*` settings, and the `spring-ai-agent-session` dependency |
+
+## How it works
+
+1. `SupportCli` passes `RunIdentification.forSession(sessionId)` with every message: many runs, one conversation.
+2. Before the run, `SessionFeature` loads the earlier messages of that session.
+3. `FORKED` nodes start with a **copy** of them, so triage and the specialists know what "it" is. What they add to
+   their copy stays private.
+4. `remember` is the only node that writes to the shared conversation: the customer's words, and our reply.
+5. After the run, the feature saves what was added. Past 20 turns it has the model summarize all but the last 5.
 
 ## Why
 
@@ -30,15 +65,6 @@ words and our reply.
 
 **Compaction.** A long conversation costs more with every message. After 20 turns, all but the latest 5 are
 replaced by a summary written by the model.
-
-## Where to look
-
-| File | What to notice |
-|---|---|
-| [`MemoryConfig`](../src/main/java/com/example/support/memory/MemoryConfig.java) | `SessionFeature` with a compaction trigger and strategy |
-| [`SupportDeskConfig`](../src/main/java/com/example/support/agent/SupportDeskConfig.java) | `.enable(memory)` on the top-level agent only, `FORKED` nodes, and `remember` |
-| [`SupportCli`](../src/main/java/com/example/support/cli/SupportCli.java) | `RunIdentification.forSession(sessionId)`: many runs, one conversation |
-| [`MemoryTests`](../src/test/java/com/example/support/MemoryTests.java) | Follow-ups, separate sessions, and compaction |
 
 ## Run it
 

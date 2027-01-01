@@ -37,10 +37,15 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- The model provider. Swap this starter to use another one: no Java code changes. -->
+        <!-- The model providers. spring.ai.model.chat picks the one to use: no Java code changes. -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-anthropic</artifactId>
+        </dependency>
+        <!-- Models on your own machine, with the "ollama" profile -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-ollama</artifactId>
         </dependency>
 
         <!-- Agent, ChatClientAgent, GraphAgent, ModelGraphAgent -->

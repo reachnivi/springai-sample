@@ -7,12 +7,55 @@ and the draft goes round until it is good enough or the attempts run out.
 
 `replyWriter` keeps its signature, `Agent<ReplyBrief, String>`, but now contains a loop.
 
+```mermaid
+flowchart TB
+    subgraph refunds["refundsAgent"]
+        direction LR
+        open["open-case"] --> analysts(["policy, risk, loyalty<br/>in parallel"]) --> decide(["decide"]) --> reply(["reply"])
+    end
+    reply == "zoom in" ==> draft
+    subgraph writer["replyWriter: ModelGraphAgent"]
+        direction LR
+        draft(["draft"]) --> review(["review<br/>replyCritic"])
+        review -- "feedback" --> revise(["revise"])
+        revise --> review
+        review -- "accepted,<br/>or 3rd draft" --> done["text"]
+    end
+    class draft,review,revise,done new
+    class reply changed
+    class open,analysts,decide same
+    classDef new fill:#d4f4dd,stroke:#1a7f37,stroke-width:3px,color:#0b3d1c
+    classDef changed fill:#fff3c4,stroke:#bf8700,stroke-width:2px,stroke-dasharray:6 3,color:#4d3800
+    classDef same fill:#eef1f4,stroke:#8c959f,color:#24292f
 ```
-ReplyBrief ─▶ draft ─▶ review ──┬── accepted, or 3rd draft ─▶ String
-                         ▲      │
-                         │      └── feedback ─▶ revise ─┐
-                         └─────────────────────────────┘
-```
+
+**Green** is new in this step, **yellow with a dashed border** is changed, grey was there before. Rounded boxes are
+agents, which call the model. Square boxes are plain code. The support desk around it is the same as in step 05.
+
+## What is added
+
+| | File | What it does |
+|---|---|---|
+| New | [`ReplyWriterConfig`](../src/main/java/com/example/support/refund/ReplyWriterConfig.java) | The writer's loop, and `replyCritic`, whose prompt is a checklist and not "is this good?" |
+| New | [`Draft`](../src/main/java/com/example/support/refund/Draft.java), [`Critique`](../src/main/java/com/example/support/refund/Critique.java), [`ReviewedDraft`](../src/main/java/com/example/support/refund/ReviewedDraft.java) | What goes round. A draft carries its own number, so the exit condition is a pure function |
+| New | [`ReplyWriterTests`](../src/test/java/com/example/support/ReplyWriterTests.java) | Covers both exits: accepted, and out of attempts |
+| Removed | The one-call `replyWriter` in `RefundsConfig` | Its callers do not notice |
+
+## How it works
+
+1. `draft` writes a first version and numbers it 1.
+2. `review` calls `replyCritic`, a **separate agent** in a fresh conversation. It returns
+   `Critique(accepted, feedback)`.
+3. Two edges leave `review`. The first is the exit, the second closes the cycle:
+
+   ```java
+   .edge(review, g.end, ReplyWriterConfig::isFinal, reviewed -> reviewed.draft().text())
+   .edge(review, revise)
+   .edge(revise, review)
+   ```
+
+4. `revise` shares its conversation with `draft`, so the writer remembers what it wrote and only needs the
+   feedback.
 
 ## Why
 
@@ -23,13 +66,7 @@ what good looks like**, and feedback really improves the result.
 Every loop needs an exit you control. Here it is `MAX_DRAFTS`. The framework adds a safety net: a run stops
 after 100 graph nodes by default (`GraphWalker.MAX_ITERATIONS`).
 
-## Where to look
-
-| File | What to notice |
-|---|---|
-| [`ReplyWriterConfig`](../src/main/java/com/example/support/refund/ReplyWriterConfig.java) | The cycle is two edges. The critic's prompt is a checklist, not "is this good?" |
-| [`Draft`](../src/main/java/com/example/support/refund/Draft.java) | Carries its own number, so the exit condition is a pure function |
-| [`ReplyWriterTests`](../src/test/java/com/example/support/ReplyWriterTests.java) | Both exits are covered: accepted, and out of attempts |
+## Good to know
 
 This step uses the third kind of agent. To choose between them:
 
